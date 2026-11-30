@@ -1,0 +1,38 @@
+{
+  "id": "cask-rack",
+  "kind": "prop",
+  "file": "cask-rack.webp",
+  "width": 600,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    3,
+    1
+  ],
+  "profile": "solid",
+  "collision": "rect",
+  "tags": [
+    "tavern",
+    "storage"
+  ],
+  "prompt": "a wooden rack holding three ale casks lying horizontally side by side",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:45:27.561Z",
+    "raw": "_raw\\cask-rack.png",
+    "attempt": 1,
+    "seconds": 248,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.664,
+    "touchesEdge": false,
+    "aspectMatch": 0.888,
+    "coverage": 0.79
+  }
+}

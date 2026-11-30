@@ -1,0 +1,38 @@
+{
+  "id": "tankards",
+  "kind": "prop",
+  "file": "tankards.webp",
+  "width": 140,
+  "height": 120,
+  "ppc": 200,
+  "footprint": [
+    0.7,
+    0.6
+  ],
+  "profile": "none",
+  "tags": [
+    "clutter",
+    "tavern"
+  ],
+  "prompt": "three pewter tankards and a small puddle of spilled ale",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:28.520Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-ref-doom-helmet+ref-crystal+ref-golden-idol+tankards.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 3
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.514,
+    "touchesEdge": false,
+    "aspectMatch": 0.96,
+    "coverage": 0.584
+  }
+}

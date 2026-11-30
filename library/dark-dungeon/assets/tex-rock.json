@@ -1,0 +1,31 @@
+{
+  "id": "tex-rock",
+  "kind": "texture",
+  "file": "tex-rock.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "rough dark natural bedrock surface with cracks and mineral veins, seen from above, deep underground rock mass",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:35:52.516Z",
+    "raw": "_raw\\tex-rock.png",
+    "attempt": 1,
+    "seconds": 445,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.189,
+    "seamAfter": 1.189,
+    "madeSeamless": false,
+    "mean": 48.913,
+    "std": 18.753,
+    "lightingSpread": 1.235
+  }
+}

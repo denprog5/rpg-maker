@@ -1,0 +1,4 @@
+.rpgm-maps { width: 100%; border-collapse: collapse; }
+.rpgm-maps td, .rpgm-maps th { padding: 4px 6px; vertical-align: middle; text-align: left; }
+.rpgm-maps tbody tr:nth-child(odd) { background: rgba(0, 0, 0, 0.06); }
+.rpgm-maps small { opacity: 0.7; }

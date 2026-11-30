@@ -1,0 +1,36 @@
+{
+  "id": "decal-cracks",
+  "kind": "decal",
+  "file": "decal-cracks.webp",
+  "width": 400,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    2,
+    2
+  ],
+  "tags": [
+    "scatter"
+  ],
+  "prompt": "dark cracks spreading in a stone floor, only the cracks themselves",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:29.016Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-seal-raven+seal-mug+seal-mirror+decal-cracks.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 3
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.617,
+    "touchesEdge": false,
+    "aspectMatch": 0.977,
+    "coverage": 0.347
+  }
+}

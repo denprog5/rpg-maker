@@ -1,0 +1,41 @@
+{
+  "id": "ref-chainsaw-set",
+  "kind": "prop",
+  "file": "ref-chainsaw-set.webp",
+  "width": 320,
+  "height": 180,
+  "ppc": 200,
+  "footprint": [
+    1.6,
+    0.9
+  ],
+  "profile": "none",
+  "tags": [
+    "reference"
+  ],
+  "prompt": "a battered old chainsaw with a missing grip, a stitched leather-bound book with a grim face on the cover, and a small reel-to-reel tape recorder, arranged together",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:06.999Z",
+    "raw": "_raw\\smwzh3lah-1\\sheet-statue+boulder+ref-chainsaw-set+ref-puzzle-box.png",
+    "attempt": 1,
+    "seconds": 62,
+    "size": "1024x1024",
+    "sheet": 2
+  },
+  "qa": {
+    "ok": false,
+    "problems": [
+      "пропорции 1.191 не совпадают с footprint 1.778"
+    ],
+    "notes": [
+      "повёрнут на 90° под footprint"
+    ],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.455,
+    "touchesEdge": false,
+    "aspectMatch": 0.67,
+    "coverage": 0.44
+  }
+}

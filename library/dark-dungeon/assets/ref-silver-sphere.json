@@ -1,0 +1,37 @@
+{
+  "id": "ref-silver-sphere",
+  "kind": "prop",
+  "file": "ref-silver-sphere.webp",
+  "width": 140,
+  "height": 140,
+  "ppc": 200,
+  "footprint": [
+    0.7,
+    0.7
+  ],
+  "profile": "none",
+  "tags": [
+    "reference"
+  ],
+  "prompt": "a polished silver metal sphere resting in a small stone holder",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:28.070Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-ref-silver-sphere+ref-frost-axe+ref-card-game+ref-hat-journal.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 0
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.516,
+    "touchesEdge": false,
+    "aspectMatch": 0.987,
+    "coverage": 0.614
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "tex-wall-stone",
+  "kind": "wall",
+  "file": "tex-wall-stone.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "top of a thick castle wall seen from above: rows of rough grey masonry blocks with deep mortar joints",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:37:11.821Z",
+    "raw": "_raw\\tex-wall-stone.png",
+    "attempt": 1,
+    "seconds": 137,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.416,
+    "seamAfter": 1.416,
+    "madeSeamless": false,
+    "mean": 82.592,
+    "std": 23.927,
+    "lightingSpread": 3.21
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "brazier",
+  "kind": "prop",
+  "file": "brazier.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "low",
+  "collision": "ellipse",
+  "light": "brazier",
+  "tags": [
+    "light"
+  ],
+  "prompt": "a round iron brazier full of glowing coals and orange flames",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:17:39.384Z",
+    "raw": "_raw\\brazier.png",
+    "attempt": 1,
+    "seconds": 157,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.394,
+    "touchesEdge": false,
+    "aspectMatch": 0.984,
+    "coverage": 0.706
+  }
+}

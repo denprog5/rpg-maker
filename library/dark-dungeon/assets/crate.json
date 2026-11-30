@@ -1,0 +1,38 @@
+{
+  "id": "crate",
+  "kind": "prop",
+  "file": "crate.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "solid",
+  "collision": "rect",
+  "tags": [
+    "storage",
+    "customs"
+  ],
+  "prompt": "a wooden cargo crate with rope handles and a red customs wax seal on the lid",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:10:51.718Z",
+    "raw": "_raw\\crate.png",
+    "attempt": 1,
+    "seconds": 180,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.315,
+    "touchesEdge": false,
+    "aspectMatch": 0.914,
+    "coverage": 0.776
+  }
+}

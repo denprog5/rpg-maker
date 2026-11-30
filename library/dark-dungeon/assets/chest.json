@@ -1,0 +1,37 @@
+{
+  "id": "chest",
+  "kind": "prop",
+  "file": "chest.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "treasure"
+  ],
+  "prompt": "a closed iron-bound treasure chest with a heavy padlock",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:14:08.376Z",
+    "raw": "_raw\\chest.png",
+    "attempt": 1,
+    "seconds": 196,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.278,
+    "touchesEdge": false,
+    "aspectMatch": 0.999,
+    "coverage": 0.819
+  }
+}

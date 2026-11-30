@@ -1,0 +1,38 @@
+{
+  "id": "pillar",
+  "kind": "prop",
+  "file": "pillar.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "solid",
+  "collision": "ellipse",
+  "tags": [
+    "temple",
+    "hall"
+  ],
+  "prompt": "a round stone column seen from directly above, its capital top and fluted edge",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:21:06.580Z",
+    "raw": "_raw\\pillar.png",
+    "attempt": 1,
+    "seconds": 179,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.395,
+    "touchesEdge": false,
+    "aspectMatch": 0.982,
+    "coverage": 0.704
+  }
+}

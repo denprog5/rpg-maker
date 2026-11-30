@@ -1,0 +1,22 @@
+{
+  "id": "rpg-maker-bridge",
+  "title": "rpg-maker bridge",
+  "description": "Импорт и обновление карт rpg-maker (Data/assets/maps/<id>/) с журналом ГМа, головоломками и ловушками; автоукрытия dnd5e при выборе цели; броски навыков в зонах поиска и у ловушек.",
+  "version": "0.6.0",
+  "authors": [
+    {
+      "name": "rpg-maker"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.370"
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/bridge.css"
+  ],
+  "socket": true
+}

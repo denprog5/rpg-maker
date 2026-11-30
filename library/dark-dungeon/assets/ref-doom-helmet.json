@@ -1,0 +1,37 @@
+{
+  "id": "ref-doom-helmet",
+  "kind": "prop",
+  "file": "ref-doom-helmet.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "none",
+  "tags": [
+    "reference"
+  ],
+  "prompt": "an olive green armored combat helmet with an amber visor next to a folded turquoise shirt with a palm tree print and red collar",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:28.401Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-ref-doom-helmet+ref-crystal+ref-golden-idol+tankards.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 0
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.513,
+    "touchesEdge": false,
+    "aspectMatch": 0.721,
+    "coverage": 0.534
+  }
+}

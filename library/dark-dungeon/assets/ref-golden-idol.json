@@ -1,0 +1,37 @@
+{
+  "id": "ref-golden-idol",
+  "kind": "prop",
+  "file": "ref-golden-idol.webp",
+  "width": 160,
+  "height": 160,
+  "ppc": 200,
+  "footprint": [
+    0.8,
+    0.8
+  ],
+  "profile": "none",
+  "tags": [
+    "reference"
+  ],
+  "prompt": "a small golden idol figurine next to a small leather bag of sand",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:28.469Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-ref-doom-helmet+ref-crystal+ref-golden-idol+tankards.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 2
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.561,
+    "touchesEdge": false,
+    "aspectMatch": 0.791,
+    "coverage": 0.518
+  }
+}

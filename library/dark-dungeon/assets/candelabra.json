@@ -1,0 +1,38 @@
+{
+  "id": "candelabra",
+  "kind": "prop",
+  "file": "candelabra.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "none",
+  "light": "candle",
+  "tags": [
+    "crypt",
+    "light"
+  ],
+  "prompt": "a cluster of melted church candles on an iron floor candelabra",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:18:07.413Z",
+    "raw": "_raw\\candelabra.png",
+    "attempt": 1,
+    "seconds": 153,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.402,
+    "touchesEdge": false,
+    "aspectMatch": 0.97,
+    "coverage": 0.598
+  }
+}

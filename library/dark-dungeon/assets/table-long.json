@@ -1,0 +1,38 @@
+{
+  "id": "table-long",
+  "kind": "prop",
+  "file": "table-long.webp",
+  "width": 600,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    3,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "tavern",
+    "office"
+  ],
+  "prompt": "a long rough wooden table with an open ledger, an inkwell, papers and a candle",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:47:06.246Z",
+    "raw": "_raw\\table-long.png",
+    "attempt": 1,
+    "seconds": 98,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.493,
+    "touchesEdge": false,
+    "aspectMatch": 0.893,
+    "coverage": 0.801
+  }
+}

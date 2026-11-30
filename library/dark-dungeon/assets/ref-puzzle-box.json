@@ -1,0 +1,37 @@
+{
+  "id": "ref-puzzle-box",
+  "kind": "prop",
+  "file": "ref-puzzle-box.webp",
+  "width": 160,
+  "height": 160,
+  "ppc": 200,
+  "footprint": [
+    0.8,
+    0.8
+  ],
+  "profile": "none",
+  "tags": [
+    "reference"
+  ],
+  "prompt": "an ornate brass puzzle cube with engraved patterns and a few hanging iron chains",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:07.046Z",
+    "raw": "_raw\\smwzh3lah-1\\sheet-statue+boulder+ref-chainsaw-set+ref-puzzle-box.png",
+    "attempt": 1,
+    "seconds": 62,
+    "size": "1024x1024",
+    "sheet": 3
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.564,
+    "touchesEdge": false,
+    "aspectMatch": 0.961,
+    "coverage": 0.507
+  }
+}

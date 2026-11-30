@@ -1,0 +1,38 @@
+{
+  "id": "barrel",
+  "kind": "prop",
+  "file": "barrel.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "solid",
+  "collision": "ellipse",
+  "tags": [
+    "tavern",
+    "storage"
+  ],
+  "prompt": "a single oak barrel with iron hoops, seen from directly above showing the round lid",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:45:23.933Z",
+    "raw": "_raw\\barrel.png",
+    "attempt": 1,
+    "seconds": 492,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.362,
+    "touchesEdge": false,
+    "aspectMatch": 0.988,
+    "coverage": 0.706
+  }
+}

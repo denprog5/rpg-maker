@@ -1,0 +1,38 @@
+{
+  "id": "boulder",
+  "kind": "prop",
+  "file": "boulder.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "solid",
+  "collision": "ellipse",
+  "tags": [
+    "cave"
+  ],
+  "prompt": "a large rough grey boulder",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:06.868Z",
+    "raw": "_raw\\smwzh3lah-1\\sheet-statue+boulder+ref-chainsaw-set+ref-puzzle-box.png",
+    "attempt": 1,
+    "seconds": 62,
+    "size": "1024x1024",
+    "sheet": 1
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.479,
+    "touchesEdge": false,
+    "aspectMatch": 0.928,
+    "coverage": 0.643
+  }
+}

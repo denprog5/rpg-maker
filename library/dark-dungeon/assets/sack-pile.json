@@ -1,0 +1,37 @@
+{
+  "id": "sack-pile",
+  "kind": "prop",
+  "file": "sack-pile.webp",
+  "width": 400,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    2,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "storage"
+  ],
+  "prompt": "a pile of burlap grain sacks tied with twine",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:11:17.728Z",
+    "raw": "_raw\\sack-pile.png",
+    "attempt": 1,
+    "seconds": 75,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.575,
+    "touchesEdge": false,
+    "aspectMatch": 0.92,
+    "coverage": 0.686
+  }
+}

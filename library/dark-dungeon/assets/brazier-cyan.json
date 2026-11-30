@@ -1,0 +1,39 @@
+{
+  "id": "brazier-cyan",
+  "kind": "prop",
+  "file": "brazier-cyan.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "low",
+  "collision": "ellipse",
+  "light": "cyan",
+  "tags": [
+    "magic",
+    "light"
+  ],
+  "prompt": "a round bronze brazier on three legs burning with turquoise magical flames",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:17:14.564Z",
+    "raw": "_raw\\brazier-cyan.png",
+    "attempt": 1,
+    "seconds": 167,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.43,
+    "touchesEdge": false,
+    "aspectMatch": 0.923,
+    "coverage": 0.611
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "statue",
+  "kind": "prop",
+  "file": "statue.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "solid",
+  "collision": "ellipse",
+  "tags": [
+    "temple"
+  ],
+  "prompt": "a weathered stone statue of a hooded guardian seen from directly above on a round base",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:06.811Z",
+    "raw": "_raw\\smwzh3lah-1\\sheet-statue+boulder+ref-chainsaw-set+ref-puzzle-box.png",
+    "attempt": 1,
+    "seconds": 62,
+    "size": "1024x1024",
+    "sheet": 0
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.54,
+    "touchesEdge": false,
+    "aspectMatch": 0.95,
+    "coverage": 0.675
+  }
+}

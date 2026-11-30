@@ -1,0 +1,37 @@
+{
+  "id": "tap-stand",
+  "kind": "prop",
+  "file": "tap-stand.webp",
+  "width": 200,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    1,
+    2
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "tavern"
+  ],
+  "prompt": "a wooden stand with three small ale casks lying side by side with brass taps",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:08:58.372Z",
+    "raw": "_raw\\tap-stand.png",
+    "attempt": 1,
+    "seconds": 90,
+    "size": "1024x1536"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1024,
+    "rawHeight": 1536,
+    "transparentRaw": 0.454,
+    "touchesEdge": false,
+    "aspectMatch": 0.891,
+    "coverage": 0.749
+  }
+}

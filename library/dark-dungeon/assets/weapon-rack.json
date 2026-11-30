@@ -1,0 +1,37 @@
+{
+  "id": "weapon-rack",
+  "kind": "prop",
+  "file": "weapon-rack.webp",
+  "width": 400,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    2,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "guard"
+  ],
+  "prompt": "a wooden weapon rack with spears, a sword and a shield",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:07.262Z",
+    "raw": "_raw\\smwzh3lah-1\\weapon-rack.png",
+    "attempt": 1,
+    "seconds": 62,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.562,
+    "touchesEdge": false,
+    "aspectMatch": 0.915,
+    "coverage": 0.497
+  }
+}

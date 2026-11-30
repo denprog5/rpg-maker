@@ -1,0 +1,36 @@
+{
+  "id": "seal-mirror",
+  "kind": "decal",
+  "file": "seal-mirror.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "tags": [
+    "puzzle"
+  ],
+  "prompt": "a round bronze floor seal plate engraved with a hand mirror symbol, set into stone",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:28.825Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-seal-raven+seal-mug+seal-mirror+decal-cracks.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 2
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.326,
+    "touchesEdge": false,
+    "aspectMatch": 1,
+    "coverage": 0.78
+  }
+}

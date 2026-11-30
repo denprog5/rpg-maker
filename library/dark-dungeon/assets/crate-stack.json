@@ -1,0 +1,38 @@
+{
+  "id": "crate-stack",
+  "kind": "prop",
+  "file": "crate-stack.webp",
+  "width": 400,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    2,
+    2
+  ],
+  "profile": "solid",
+  "collision": "rect",
+  "tags": [
+    "storage",
+    "customs"
+  ],
+  "prompt": "a stack of four wooden customs crates with paper tags and rope",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:11:33.032Z",
+    "raw": "_raw\\crate-stack.png",
+    "attempt": 1,
+    "seconds": 154,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.244,
+    "touchesEdge": false,
+    "aspectMatch": 0.988,
+    "coverage": 0.842
+  }
+}

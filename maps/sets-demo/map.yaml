@@ -1,0 +1,221 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# Образец всех наборов мебели пака dark-dungeon: сверху rot 0 (спинка у северной стены), снизу rot 180.
+id: sets-demo
+name: Наборы мебели — образец
+version: "1"
+approval: approved
+style: dark-dungeon
+grid: { cols: 56, rows: 15, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0, globalLight: true, fog: none }
+entrance:
+  a: [ 0, 6 ]
+  b: [ 0, 9 ]
+exit:
+  a: [ 56, 6 ]
+  b: [ 56, 9 ]
+spawn: [ 0, 6, 3, 3 ]
+route: { width: 3 }
+party: 5
+levels:
+  - id: main
+    name: Образец
+    areas:
+      - id: hall
+        name: Коридор
+        kind: corridor
+        rect: [ 0, 6, 56, 3 ]
+        floor: cobble
+      - id: r1
+        name: Двуспальная кровать с тумбочками
+        rect: [ 0, 0, 7, 6 ]
+        floor: cobble
+      - id: r2
+        name: Кровать с тумбочкой
+        rect: [ 7, 0, 7, 6 ]
+        floor: oak
+      - id: r3
+        name: Стол на четверых
+        rect: [ 14, 0, 7, 6 ]
+        floor: cobble
+      - id: r4
+        name: Стол на двоих
+        rect: [ 21, 0, 7, 6 ]
+        floor: oak
+      - id: r5
+        name: Кухонная стена
+        rect: [ 28, 0, 7, 6 ]
+        floor: cobble
+      - id: r6
+        name: Рабочий стол
+        rect: [ 35, 0, 7, 6 ]
+        floor: oak
+      - id: r7
+        name: Верстак
+        rect: [ 42, 0, 7, 6 ]
+        floor: cobble
+      - id: r8
+        name: Горн с наковальней
+        rect: [ 49, 0, 7, 6 ]
+        floor: oak
+      - id: r9
+        name: Гостиная у камина
+        rect: [ 0, 9, 7, 6 ]
+        floor: cobble
+      - id: r10
+        name: Уголок с книгами
+        rect: [ 7, 9, 7, 6 ]
+        floor: oak
+      - id: r11
+        name: Стеллажи вдоль стены
+        rect: [ 14, 9, 7, 6 ]
+        floor: cobble
+      - id: r12
+        name: Ящики в углу
+        rect: [ 21, 9, 7, 6 ]
+        floor: oak
+      - id: r13
+        name: Бочки
+        rect: [ 28, 9, 7, 6 ]
+        floor: cobble
+      - id: r14
+        name: Прилавок
+        rect: [ 35, 9, 7, 6 ]
+        floor: oak
+      - id: r15
+        name: Санузел у стены
+        rect: [ 42, 9, 7, 6 ]
+        floor: cobble
+      - id: r16
+        name: Алтарь со свечами
+        rect: [ 49, 9, 7, 6 ]
+        floor: oak
+    openings:
+      - id: r1-arch
+        kind: arch
+        a: [ 2, 6 ]
+        b: [ 5, 6 ]
+      - id: r2-arch
+        kind: arch
+        a: [ 9, 6 ]
+        b: [ 12, 6 ]
+      - id: r3-arch
+        kind: arch
+        a: [ 16, 6 ]
+        b: [ 19, 6 ]
+      - id: r4-arch
+        kind: arch
+        a: [ 23, 6 ]
+        b: [ 26, 6 ]
+      - id: r5-arch
+        kind: arch
+        a: [ 30, 6 ]
+        b: [ 33, 6 ]
+      - id: r6-arch
+        kind: arch
+        a: [ 37, 6 ]
+        b: [ 40, 6 ]
+      - id: r7-arch
+        kind: arch
+        a: [ 44, 6 ]
+        b: [ 47, 6 ]
+      - id: r8-arch
+        kind: arch
+        a: [ 51, 6 ]
+        b: [ 54, 6 ]
+      - id: r9-arch
+        kind: arch
+        a: [ 2, 9 ]
+        b: [ 5, 9 ]
+      - id: r10-arch
+        kind: arch
+        a: [ 9, 9 ]
+        b: [ 12, 9 ]
+      - id: r11-arch
+        kind: arch
+        a: [ 16, 9 ]
+        b: [ 19, 9 ]
+      - id: r12-arch
+        kind: arch
+        a: [ 23, 9 ]
+        b: [ 26, 9 ]
+      - id: r13-arch
+        kind: arch
+        a: [ 30, 9 ]
+        b: [ 33, 9 ]
+      - id: r14-arch
+        kind: arch
+        a: [ 37, 9 ]
+        b: [ 40, 9 ]
+      - id: r15-arch
+        kind: arch
+        a: [ 44, 9 ]
+        b: [ 47, 9 ]
+      - id: r16-arch
+        kind: arch
+        a: [ 51, 9 ]
+        b: [ 54, 9 ]
+    groups:
+      - id: bed-double
+        set: bed-double
+        at: [ 1, 0 ]
+        rot: 0
+      - id: bed-single
+        set: bed-single
+        at: [ 9, 0 ]
+        rot: 0
+      - id: dining-4
+        set: dining-4
+        at: [ 15, 0 ]
+        rot: 0
+      - id: dining-2
+        set: dining-2
+        at: [ 23, 0 ]
+        rot: 0
+      - id: kitchen-wall
+        set: kitchen-wall
+        at: [ 28, 0 ]
+        rot: 0
+      - id: desk
+        set: desk
+        at: [ 37, 0 ]
+        rot: 0
+      - id: workbench
+        set: workbench
+        at: [ 43, 0 ]
+        rot: 0
+      - id: forge-corner
+        set: forge-corner
+        at: [ 50, 0 ]
+        rot: 0
+      - id: lounge
+        set: lounge
+        at: [ 1, 11 ]
+        rot: 180
+      - id: reading-nook
+        set: reading-nook
+        at: [ 9, 12 ]
+        rot: 180
+      - id: storage-wall
+        set: storage-wall
+        at: [ 14, 14 ]
+        rot: 180
+      - id: storage-corner
+        set: storage-corner
+        at: [ 23, 12 ]
+        rot: 180
+      - id: barrel-stack
+        set: barrel-stack
+        at: [ 30, 13 ]
+        rot: 180
+      - id: shop-counter
+        set: shop-counter
+        at: [ 36, 12 ]
+        rot: 180
+      - id: bath-wall
+        set: bath-wall
+        at: [ 43, 13 ]
+        rot: 180
+      - id: shrine
+        set: shrine
+        at: [ 50, 12 ]
+        rot: 180

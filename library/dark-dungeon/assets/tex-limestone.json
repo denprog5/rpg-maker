@@ -1,0 +1,31 @@
+{
+  "id": "tex-limestone",
+  "kind": "texture",
+  "file": "tex-limestone.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "pale worn limestone floor tiles of mixed sizes, polished paths and fine cracks, ancient temple hall floor",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:28:24.446Z",
+    "raw": "_raw\\tex-limestone.png",
+    "attempt": 1,
+    "seconds": 120,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.358,
+    "seamAfter": 1.358,
+    "madeSeamless": false,
+    "mean": 168.248,
+    "std": 22.903,
+    "lightingSpread": 3.893
+  }
+}

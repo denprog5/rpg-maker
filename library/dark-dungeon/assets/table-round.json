@@ -1,0 +1,37 @@
+{
+  "id": "table-round",
+  "kind": "prop",
+  "file": "table-round.webp",
+  "width": 400,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    2,
+    2
+  ],
+  "profile": "low",
+  "collision": "ellipse",
+  "tags": [
+    "tavern"
+  ],
+  "prompt": "a round wooden tavern table with a scattered card game, coins and two tankards on top",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:48:36.326Z",
+    "raw": "_raw\\table-round.png",
+    "attempt": 1,
+    "seconds": 192,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.317,
+    "touchesEdge": false,
+    "aspectMatch": 0.995,
+    "coverage": 0.711
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "tex-bluestone",
+  "kind": "texture",
+  "file": "tex-bluestone.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "blue-grey square stone tiles with tight joints, faint verdigris stains and dust, cold library floor",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:28:27.823Z",
+    "raw": "_raw\\tex-bluestone.png",
+    "attempt": 1,
+    "seconds": 123,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.04,
+    "seamAfter": 1.04,
+    "madeSeamless": false,
+    "mean": 83.039,
+    "std": 17.402,
+    "lightingSpread": 0.751
+  }
+}

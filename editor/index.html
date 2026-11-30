@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rpg-maker — редактор карт</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" title="rpg-maker">rpg<span>maker</span></div>
+    <div class="group map-group">
+      <select id="mapSelect" title="Карта" aria-label="Карта"></select>
+      <select id="levelSelect" title="Этаж" aria-label="Этаж"></select>
+      <button id="newMap" title="Новая карта или генерация">Новая карта</button>
+    </div>
+    <div class="group layers" role="group" aria-label="Слои проверки на холсте">
+      <label class="pill lane"><input type="checkbox" id="showLane" checked><i></i>Маршрут</label>
+      <label class="pill blocked"><input type="checkbox" id="showBlocked" checked><i></i>Коллизии</label>
+      <label class="pill lights"><input type="checkbox" id="showLights" checked><i></i>Свет</label>
+      <label class="pill game" title="Плиты и рычаги головоломок, ловушки, тайники"><input type="checkbox" id="showGame" checked><i></i>Механика</label>
+    </div>
+    <span class="spacer"></span>
+    <span id="status" class="status" role="status"></span>
+    <div class="group actions">
+      <button id="undo" class="icon" title="Отменить (Ctrl+Z)" aria-label="Отменить">↶</button>
+      <button id="save" class="primary" title="Ctrl+S">Сохранить</button>
+      <button id="build" title="Собрать фон, сцену и превью">Собрать</button>
+      <button id="deploy" title="Загрузить сборку в мир Foundry">На сервер</button>
+    </div>
+  </header>
+
+  <aside class="left">
+    <section class="tools-section">
+      <div id="tools" class="tools"></div>
+    </section>
+    <section id="paletteSection" class="palette-section">
+      <div class="section-head">
+        <h2>Ассеты</h2>
+        <small id="packName"></small>
+        <span class="spacer"></span>
+        <button id="catalogToggle" class="catalog-toggle" title="Каталог всех ассетов по разделам: библиотеки, избранное, недавние (C)">Каталог<kbd>C</kbd></button>
+        <div class="tile-size" role="radiogroup" aria-label="Размер миниатюр">
+          <button data-tile="64" title="Мелкие миниатюры">S</button>
+          <button data-tile="88" title="Средние миниатюры">M</button>
+          <button data-tile="120" title="Крупные миниатюры">L</button>
+        </div>
+      </div>
+      <input id="assetFilter" type="search" placeholder="Поиск: стол, barrel, crypt…" aria-label="Поиск ассетов">
+      <div id="assetSource" class="chips" role="radiogroup" aria-label="Откуда ассет">
+        <button data-value="" title="Все ассеты пака">Все</button>
+        <button data-value="own" title="Сгенерированные и принятые, новые сверху">Мои</button>
+        <button data-value="exclusive" title="Эксклюзивы карт, новые сверху">Этой карты</button>
+        <button data-value="library" title="Из подключённых библиотек (FA и др.)">Библиотеки</button>
+        <button data-value="planned" title="Описаны в паке, но ещё не нарисованы">Не созданы</button>
+      </div>
+      <div id="palette" class="palette" tabindex="-1"></div>
+      <div id="paletteCount" class="palette-count"></div>
+      <details class="newasset">
+        <summary>Новый ассет через Codex</summary>
+        <form id="newAssetForm">
+          <input name="id" placeholder="id: латиница-через-дефис" required pattern="[a-z0-9-]+">
+          <select name="kind"><option value="prop">предмет</option><option value="decal">декаль</option><option value="texture">текстура</option></select>
+          <div class="row"><input name="fw" type="number" step="0.5" min="0.5" value="1" title="ширина, клеток"><input name="fh" type="number" step="0.5" min="0.5" value="1" title="глубина, клеток"></div>
+          <select name="profile"><option value="">коллизия: нет</option><option value="solid">solid — стена</option><option value="low">low — низкий</option><option value="limited">limited</option></select>
+          <textarea name="prompt" rows="3" placeholder="описание на английском: a carved oak throne with red cushion" required></textarea>
+          <input name="references" placeholder="примеры: id ассетов через пробел (необязательно)" title="Стиль, ракурс и масштаб для Codex. Пример из библиотеки делает ассет производным от неё: её лицензия распространяется и на него">
+          <label class="check"><input type="checkbox" name="exclusive"> только для этой карты</label>
+          <button type="submit" class="primary">Добавить и сгенерировать</button>
+        </form>
+      </details>
+    </section>
+    <details class="jobs-section" id="jobsSection">
+      <summary>Задачи <span id="jobsCount" class="count"></span></summary>
+      <div id="jobs" class="jobs"></div>
+    </details>
+  </aside>
+  <div class="splitter" data-side="left" role="separator" aria-orientation="vertical" title="Перетащите, чтобы изменить ширину. Двойной щелчок — по умолчанию"></div>
+
+  <main id="stage">
+    <canvas id="canvas"></canvas>
+    <div id="trapBar" class="trap-bar" role="radiogroup" aria-label="Какая ловушка" hidden></div>
+    <div class="stage-bar">
+      <span id="coords" class="coords"></span>
+      <span id="zoom" class="zoom"></span>
+      <button id="fit" title="Вписать карту в окно (Home)">Вписать</button>
+      <span id="toolHint" class="tool-hint"></span>
+    </div>
+  </main>
+
+  <div class="splitter" data-side="right" role="separator" aria-orientation="vertical" title="Перетащите, чтобы изменить ширину. Двойной щелчок — по умолчанию"></div>
+  <aside class="right">
+    <section class="check-section">
+      <div class="section-head"><h2>Проверка</h2><span id="checkSummary"></span></div>
+      <div id="stats" class="stats"></div>
+      <ul id="issues" class="issues"></ul>
+    </section>
+    <section class="props-section">
+      <div class="section-head"><h2>Свойства</h2><small id="selName"></small></div>
+      <div id="quick" class="quick"></div>
+      <textarea id="props" rows="10" spellcheck="false" aria-label="Свойства в JSON"></textarea>
+      <div class="row"><button id="applyProps">Применить</button><button id="deleteSel" class="danger">Удалить</button></div>
+    </section>
+    <section class="build-section">
+      <div class="section-head"><h2>Сборка</h2></div>
+      <div id="buildOut" class="buildout"><p class="hint">Нажмите «Собрать», чтобы получить фон, сцену и превью.</p></div>
+    </section>
+  </aside>
+
+  <section id="catalog" class="catalog" hidden aria-label="Каталог ассетов">
+    <div id="catHandle" class="cat-handle" role="separator" aria-orientation="horizontal" title="Перетащите, чтобы изменить высоту"></div>
+    <header class="cat-head">
+      <input id="catSearch" type="search" placeholder="Найти: стол, стул, кровать, подушки, бочка…" aria-label="Поиск в каталоге (/)">
+      <div id="catFilters" class="cat-filters">
+        <div class="seg" role="group" aria-label="Коллизия">
+          <button data-filter="profile" data-value="furniture" aria-pressed="false" title="Только с коллизией: стоит на пути отряда">Мебель</button>
+          <button data-filter="profile" data-value="passable" aria-pressed="false" title="Только проходимое: ковры, мелочь, декор">Проходимое</button>
+        </div>
+        <div class="seg" role="group" aria-label="Размер в клетках">
+          <button data-filter="size" data-value="1x1" aria-pressed="false" title="До клетки">1×1</button>
+          <button data-filter="size" data-value="2x1" aria-pressed="false" title="Длинные: 2×1, 3×1">2×1</button>
+          <button data-filter="size" data-value="2x2" aria-pressed="false" title="Около 2×2">2×2</button>
+          <button data-filter="size" data-value="big" aria-pressed="false" title="От 3 клеток по стороне">3+</button>
+        </div>
+      </div>
+      <span id="catCount" class="cat-count" title="Найдено карточек"></span>
+      <button id="catClose" class="icon" title="Закрыть (C)" aria-label="Закрыть каталог">×</button>
+    </header>
+    <nav id="catSections" class="cat-chips sections" aria-label="Разделы"></nav>
+    <nav id="catSubs" class="cat-chips subs" aria-label="Подразделы" hidden></nav>
+    <div id="catGrid" class="cat-grid"></div>
+    <aside id="catDetail" class="cat-detail" aria-label="Выбранный ассет"></aside>
+  </section>
+
+  <dialog id="newDialog">
+    <form method="dialog" id="newForm">
+      <h3>Новая карта</h3>
+      <label>id <input name="id" required pattern="[a-z0-9-]+" placeholder="goblin-lair"></label>
+      <label>Тип
+        <select name="kind"><option value="dungeon">BSP-подземелье</option><option value="cave">пещера</option><option value="empty">пустая заготовка</option></select>
+      </label>
+      <div class="row"><label>Ширина <input name="cols" type="number" value="40" min="20" max="80"></label><label>Высота <input name="rows" type="number" value="30" min="14" max="80"></label></div>
+      <div class="row"><label>Сид <input name="seed" type="number" value="1"></label><label class="check"><input type="checkbox" name="furnish" checked> мебель</label></div>
+      <div class="row"><button value="cancel" formnovalidate>Отмена</button><button value="ok" class="primary">Создать</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="previewDialog" class="preview">
+    <form method="dialog"><button class="close" aria-label="Закрыть">×</button></form>
+    <img id="previewImg" alt="превью сборки">
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

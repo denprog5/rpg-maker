@@ -1,0 +1,39 @@
+{
+  "id": "brass-mechanism",
+  "kind": "prop",
+  "file": "brass-mechanism.webp",
+  "width": 600,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    3,
+    2
+  ],
+  "profile": "solid",
+  "collision": "rect",
+  "light": "mechanism",
+  "tags": [
+    "puzzle",
+    "magic"
+  ],
+  "prompt": "a large brass clockwork mechanism with interlocking gears, levers and a dark faceted crystal polyhedron engraved with runes in the centre",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:19:31.548Z",
+    "raw": "_raw\\brass-mechanism.png",
+    "attempt": 1,
+    "seconds": 137,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.514,
+    "touchesEdge": false,
+    "aspectMatch": 0.954,
+    "coverage": 0.475
+  }
+}

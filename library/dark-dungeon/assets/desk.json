@@ -1,0 +1,38 @@
+{
+  "id": "desk",
+  "kind": "prop",
+  "file": "desk.webp",
+  "width": 400,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    2,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "office",
+    "library"
+  ],
+  "prompt": "a writing desk with scrolls, a quill, a brass lamp and a stamp pad",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:15:02.699Z",
+    "raw": "_raw\\desk.png",
+    "attempt": 1,
+    "seconds": 209,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.401,
+    "touchesEdge": false,
+    "aspectMatch": 0.938,
+    "coverage": 0.877
+  }
+}

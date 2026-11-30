@@ -1,0 +1,38 @@
+{
+  "id": "sarcophagus-open",
+  "kind": "prop",
+  "file": "sarcophagus-open.webp",
+  "width": 400,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    2,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "crypt",
+    "tomb"
+  ],
+  "prompt": "an open stone sarcophagus with its heavy lid pushed aside, dusty bones inside",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:39:07.746Z",
+    "raw": "_raw\\sarcophagus-open.png",
+    "attempt": 1,
+    "seconds": 237,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.439,
+    "touchesEdge": false,
+    "aspectMatch": 0.909,
+    "coverage": 0.852
+  }
+}

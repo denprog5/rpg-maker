@@ -1,0 +1,36 @@
+{
+  "id": "bench",
+  "kind": "prop",
+  "file": "bench.webp",
+  "width": 400,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    2,
+    1
+  ],
+  "profile": "none",
+  "tags": [
+    "tavern"
+  ],
+  "prompt": "a simple worn wooden bench",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:10:02.555Z",
+    "raw": "_raw\\bench.png",
+    "attempt": 1,
+    "seconds": 146,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.396,
+    "touchesEdge": false,
+    "aspectMatch": 0.963,
+    "coverage": 0.858
+  }
+}

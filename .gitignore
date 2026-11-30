@@ -1,0 +1,19 @@
+node_modules/
+.cache/
+out/
+vendor/
+editor/dist/
+library/*/_raw/
+*.log
+rpgm.local.json
+library/*/pack.local.yaml
+library/external/
+
+# Секреты и локальные настройки — никогда в Git
+secrets/
+.env
+.env.*
+.claude/settings.local.json
+
+# Копия map.yaml перед первой перезаписью веб-редактором
+*.yaml.bak

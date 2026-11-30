@@ -1,0 +1,37 @@
+{
+  "id": "bar-counter",
+  "kind": "prop",
+  "file": "bar-counter.webp",
+  "width": 700,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    3.5,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "tavern"
+  ],
+  "prompt": "a long heavy wooden bar counter with brass trim, tankards, a rag and wet rings on the top",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:41:18.980Z",
+    "raw": "_raw\\bar-counter.png",
+    "attempt": 1,
+    "seconds": 326,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.697,
+    "touchesEdge": false,
+    "aspectMatch": 0.876,
+    "coverage": 0.839
+  }
+}

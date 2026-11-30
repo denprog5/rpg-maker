@@ -1,0 +1,33 @@
+{
+  "name": "rpg-maker",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Сборка карт для Foundry VTT 14: MapSpec → проверка → рендер → экспорт → загрузка в мир",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "rpgm": "./bin/rpgm.mjs"
+  },
+  "scripts": {
+    "rpgm": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "editor": "tsx src/cli.ts editor",
+    "check": "tsc --noEmit && vitest run"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "sharp": "^0.35.5",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

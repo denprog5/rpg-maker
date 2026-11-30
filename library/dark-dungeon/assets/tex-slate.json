@@ -1,0 +1,31 @@
+{
+  "id": "tex-slate",
+  "kind": "texture",
+  "file": "tex-slate.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "dark charcoal slate flagstone floor of irregular rectangular slabs with thin dark mortar lines, subtle cracks and wax drips, cold and grim crypt floor",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:24:57.005Z",
+    "raw": "_raw\\tex-slate.png",
+    "attempt": 1,
+    "seconds": 130,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.399,
+    "seamAfter": 1.399,
+    "madeSeamless": false,
+    "mean": 56.483,
+    "std": 14.267,
+    "lightingSpread": 3.369
+  }
+}

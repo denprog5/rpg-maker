@@ -1,0 +1,31 @@
+{
+  "id": "tex-dirt",
+  "kind": "texture",
+  "file": "tex-dirt.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "packed brown earth with small pebbles and dry straw bits, cellar floor",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:07:36.391Z",
+    "raw": "_raw\\tex-dirt.png",
+    "attempt": 1,
+    "seconds": 153,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.289,
+    "seamAfter": 1.289,
+    "madeSeamless": false,
+    "mean": 59.104,
+    "std": 14.69,
+    "lightingSpread": 2.377
+  }
+}

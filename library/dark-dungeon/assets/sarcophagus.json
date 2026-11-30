@@ -1,0 +1,38 @@
+{
+  "id": "sarcophagus",
+  "kind": "prop",
+  "file": "sarcophagus.webp",
+  "width": 400,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    2,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "crypt",
+    "tomb"
+  ],
+  "prompt": "a stone sarcophagus with a carved lid showing a sleeping knight, chipped corners and old wax drips",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:25:50.060Z",
+    "raw": "_raw\\sarcophagus.png",
+    "attempt": 1,
+    "seconds": 183,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.409,
+    "touchesEdge": false,
+    "aspectMatch": 0.952,
+    "coverage": 0.887
+  }
+}

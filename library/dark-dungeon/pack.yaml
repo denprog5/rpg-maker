@@ -1,0 +1,345 @@
+# yaml-language-server: $schema=../../schemas/pack.schema.json
+# Стиль-пак «Тёмное подземелье»: камень, дерево, медь, тёплые и холодные огни.
+# Ассеты генерирует `rpgm asset gen dark-dungeon --missing`; файлы — в assets/, сырьё — в _raw/ (вне Git).
+id: dark-dungeon
+name: Тёмное подземелье
+ppc: 200
+
+light:
+  angle: 225          # свет сверху слева, тени вправо вниз
+  shadowOffset: 0.09
+  shadowBlur: 0.1
+  shadowOpacity: 0.55
+
+grade:
+  brightness: 0.97
+  saturation: 0.92
+  tint: "#2b2118"
+  tintStrength: 0.06
+  vignette: 0.22
+
+void:
+  texture: tex-rock
+  brightness: 0.42
+  tileCells: 6
+
+materials:
+  slate:     { texture: tex-slate,     tileCells: 4, brightness: 0.78, saturation: 0.8 }
+  oak:       { texture: tex-oak,       tileCells: 4, brightness: 0.95, directional: true }
+  bluestone: { texture: tex-bluestone, tileCells: 4, brightness: 0.92 }
+  limestone: { texture: tex-limestone, tileCells: 4, brightness: 0.95 }
+  cobble:    { texture: tex-cobble,    tileCells: 4, brightness: 0.85 }
+  dirt:      { texture: tex-dirt,      tileCells: 5, brightness: 0.9 }
+  rock:      { texture: tex-rock,      tileCells: 6, brightness: 0.75 }
+
+walls:
+  stone:  { texture: tex-wall-stone, brightness: 0.95, inner: 0.12, outer: 0.36, partition: 0.15, post: 0.46, postEvery: 5 }
+  timber: { texture: tex-wall-timber, brightness: 1.0, inner: 0.1, outer: 0.3, partition: 0.12, post: 0.36 }
+  cave:   { texture: tex-rock, brightness: 0.8, inner: 0.14, outer: 0.6, partition: 0.15 }
+defaultWall: stone
+
+# Тёмная обводка стен и предметов: ассеты разного происхождения выглядят одним набором.
+ink: { walls: 0.035, props: 0.014, color: "#0d0a08", opacity: 0.8 }
+# Forgotten Adventures, подключён по ссылке на D:\Downloads\RPG\FA_Assets_Webp (rpgm lib import … fa --link).
+libraries: [fa]
+# Типовые предметы берём из FA вместо генерации; Codex делает только то, чего там нет (отсылки, печати, особые декали).
+aliases:
+  chair: fa-chair-wood-dark-a-1x1
+  bookshelf: fa-bookcase-wood-dark-b1-2x1
+  altar: fa-altar-stone-slate-f-runner-red-a-2x1
+  bed: fa-arranged-bed-wood-light-a1-1x2
+  rubble: fa-rubble-pile-stone-earthy-wood-dark-a11-2x2
+  stalagmites: fa-stalagmite-rock-earthy-a1-1x1
+  well: fa-well-stone-earthy-a-2x2
+  decal-moss: fa-moss-a-green-curve-a1-2x2
+  decal-puddle: fa-puddle-water-blue-a10-2x1
+  decal-bones: fa-beast-bone-white-pile-a12-1x1
+  decal-debris: fa-pebble-stone-earthy-a11-1x1
+  stool: fa-stool-wood-dark-a-1x1
+  wine-bottles: fa-bottle-glass-a-green-1x1
+  bucket: fa-bucket-wood-dark-a1-1x1
+  clay-jars: fa-amphora-clay-brown-a1-1x1
+  burlap-sack: fa-sack-cloth-brown-a-1x1
+  broken-crate: fa-box-broken-wood-dark-a1-1x1
+  book-stack: fa-book-leather-tower-a10-1x1
+  scroll-pile: fa-scroll-pile-a1-1x1
+  candle-stubs: fa-candles-yellow-arranged-a10-1x1
+  skull-pile: fa-ceremorph-humanoid-skull-white-pile-a1-1x1
+  funeral-urn: fa-trophy-urn-metal-bronze-a-1x1
+
+# Радиусы в клетках; экспорт переводит их в единицы сцены.
+# Наборы мебели — функциональные группы для карт (groups). При rot 0 спинка набора у верхней (северной) стены:
+# rot 90 ставит её к восточной стене, 180 — к южной, 270 — к западной. Правила интерьера: docs/interior-design.md.
+sets:
+  bed-double:
+    name: Двуспальная кровать с тумбочками
+    use: [bedroom]
+    size: [4, 3]
+    items:
+      - { slot: rug, asset: fa-rug-rectangle-medium-designa-red-a1-2x2, at: [0.5, 1], size: [3, 2], profile: none }
+      - { slot: nightstand-l, asset: fa-nightstand-wood-dark-a1-1x1, at: [0, 0] }
+      # Кровать FA составная (src/library/composite.ts): каркас с матрасом, подушки, одеяло — слои в этом порядке.
+      - { slot: bed, asset: fa-double-bed-dark-a-2x2, at: [1, 0] }
+      - { slot: pillow-l, asset: fa-pillow-blue-c-1x1, at: [1.2, 0.1], size: [0.8, 0.8], profile: none }
+      - { slot: pillow-r, asset: fa-pillow-blue-c-1x1, at: [2, 0.1], size: [0.8, 0.8], profile: none }
+      - { slot: blanket, asset: fa-double-bed-blue-blanket-e-2x2, at: [1, 0], profile: none }
+      - { slot: nightstand-r, asset: fa-nightstand-wood-dark-a1-1x1, at: [3, 0] }
+      - { slot: chest, asset: fa-chest-wood-dark-a-1x1, at: [1.5, 2] }
+  bed-single:
+    name: Кровать с тумбочкой
+    use: [bedroom, barracks]
+    size: [2, 3]
+    items:
+      - { slot: rug, asset: fa-rug-rectangle-medium-designa-red-a1-2x2, at: [0, 1], size: [2, 2], profile: none }
+      - { slot: bed, asset: fa-single-bed-dark-a-1x2, at: [0, 0] }
+      - { slot: pillow, asset: fa-pillow-blue-c-1x1, at: [0.125, 0.12], size: [0.75, 0.75], profile: none }
+      - { slot: blanket, asset: fa-single-bed-blue-blanket-b-1x2, at: [0, 0], profile: none }
+      - { slot: nightstand, asset: fa-nightstand-wood-dark-a1-1x1, at: [1, 0] }
+  dining-4:
+    name: Стол на четверых
+    use: [kitchen, tavern, dining]
+    size: [4, 4]
+    items:
+      - { slot: table, asset: fa-table-round-wood-dark-filled-a1-2x2, at: [1, 1] }
+      - { slot: chair-n, asset: fa-chair-wood-dark-a-1x1, at: [1.5, 0] }
+      - { slot: chair-e, asset: fa-chair-wood-dark-a-1x1, at: [3, 1.5], rot: 90 }
+      - { slot: chair-s, asset: fa-chair-wood-dark-a-1x1, at: [1.5, 3], rot: 180 }
+      - { slot: chair-w, asset: fa-chair-wood-dark-a-1x1, at: [0, 1.5], rot: 270 }
+  dining-2:
+    name: Стол на двоих
+    use: [kitchen, tavern, dining]
+    size: [2, 3]
+    items:
+      - { slot: table, asset: fa-table-rectangle-wood-dark-filled-a1-2x1, at: [0, 1] }
+      - { slot: chair-n, asset: fa-chair-wood-dark-a-1x1, at: [0.5, 0] }
+      - { slot: chair-s, asset: fa-chair-wood-dark-a-1x1, at: [0.5, 2], rot: 180 }
+  kitchen-wall:
+    name: Кухонная стена
+    use: [kitchen]
+    size: [6, 2]
+    items:
+      - { slot: cupboard, asset: fa-cupboard-wood-dark-filled-a1-2x1, at: [0, 0] }
+      - { slot: stove, asset: fa-stove-rusty-b-3x2, at: [2, 0] }
+      - { slot: barrel, asset: fa-barrel-wood-dark-a-1x1, at: [5, 0] }
+      - { slot: sack, asset: fa-sack-brown-e1-grain-1x1, at: [5, 1], profile: none }
+  desk:
+    name: Рабочий стол
+    use: [study, office, library]
+    size: [3, 2]
+    items:
+      - { slot: desk, asset: fa-desk-rectangle-wood-dark-a1-2x1, at: [0, 0] }
+      - { slot: shelf, asset: fa-scroll-shelf-wood-dark-filled-a2-1x1, at: [2, 0] }
+      - { slot: chair, asset: fa-chair-wood-dark-a-1x1, at: [0.5, 1], rot: 180 }
+  workbench:
+    name: Верстак
+    use: [workshop, garage, forge]
+    size: [4, 2]
+    items:
+      - { slot: bench, asset: fa-table-rectangle-wood-dark-filled-a1-2x1, at: [0, 0] }
+      - { slot: toolbox, asset: fa-toolbox-metal-rusty-filled-a1-1x1, at: [2, 0] }
+      - { slot: rack, asset: fa-hammer-rack-metal-gray-a1-1x1, at: [3, 0] }
+      - { slot: stool, asset: fa-stool-wood-dark-a-1x1, at: [0.5, 1] }
+  forge-corner:
+    name: Горн с наковальней
+    use: [forge]
+    size: [5, 4]
+    items:
+      - { slot: forge, asset: fa-forge-lit-stone-volcanic-large-circle-a1-3x3, at: [0, 0] }
+      - { slot: trough, asset: fa-trough-wood-dark-water-a-2x1, at: [3, 0] }
+      - { slot: anvil, asset: fa-anvil-metal-gray-a1-1x1, at: [3.5, 2] }
+      - { slot: grindstone, asset: fa-grindstone-wood-dark-a-1x1, at: [1, 3] }
+  lounge:
+    name: Гостиная у камина
+    use: [lounge, living, game]
+    size: [4, 4]
+    items:
+      - { slot: rug, asset: fa-rug-rectangle-large-designc-red-a1-4x3, at: [0, 1], profile: none }
+      - { slot: focus, asset: fa-fireplace-filled-a1-1x2, at: [1, 0], rot: 90 }
+      - { slot: armchair-l, asset: fa-armchair-fabric-red-a1-1x1, at: [0, 1.5], rot: 270 }
+      - { slot: armchair-r, asset: fa-armchair-fabric-red-a1-1x1, at: [3, 1.5], rot: 90 }
+      - { slot: table, asset: fa-coffee-table-fancy-wood-dark-a1-2x1, at: [1, 2] }
+      - { slot: couch, asset: fa-couch-fabric-red-a1-2x1, at: [1, 3], rot: 180 }
+  reading-nook:
+    name: Уголок с книгами
+    use: [study, library, bedroom]
+    size: [3, 3]
+    items:
+      - { slot: rug, asset: fa-rug-rectangle-medium-designa-red-a1-2x2, at: [0, 1], profile: none }
+      - { slot: bookcase, asset: fa-bookcase-wood-dark-a-2x1, at: [0, 0] }
+      - { slot: candles, asset: fa-candelabra-metal-gray-a-1x1, at: [2, 0] }
+      - { slot: armchair, asset: fa-armchair-fabric-red-a1-1x1, at: [0.5, 1.5] }
+  storage-wall:
+    name: Стеллажи вдоль стены
+    use: [storage, shop, kitchen]
+    size: [6, 1]
+    items:
+      - { slot: shelf-1, asset: fa-shelf-wood-dark-filled-b1-3x1, at: [0, 0] }
+      - { slot: crate, asset: fa-crate-wood-dark-a-1x1, at: [3, 0] }
+      - { slot: shelf-2, asset: fa-shelf-wood-dark-filled-a1-2x1, at: [4, 0] }
+  storage-corner:
+    name: Ящики в углу
+    use: [storage, garage, cellar]
+    size: [3, 3]
+    items:
+      - { slot: crate-1, asset: fa-crate-wood-dark-a-1x1, at: [0, 0] }
+      - { slot: crate-2, asset: fa-crate-wood-light-a-1x1, at: [1, 0] }
+      - { slot: sack, asset: fa-sack-brown-e1-grain-1x1, at: [2, 0], profile: none }
+      - { slot: barrel, asset: fa-barrel-wood-dark-a-1x1, at: [0, 1] }
+      - { slot: crate-3, asset: fa-crate-wood-light-a-1x1, at: [0, 2] }
+  barrel-stack:
+    name: Бочки
+    use: [storage, cellar, kitchen, tavern]
+    size: [2, 2]
+    items:
+      - { slot: barrel-1, asset: fa-barrel-wood-dark-a-1x1, at: [0, 0] }
+      - { slot: barrel-2, asset: fa-barrel-wood-dark-a-1x1, at: [1, 0] }
+      - { slot: barrel-3, asset: fa-barrel-wood-dark-a-1x1, at: [0, 1] }
+      - { slot: sack, asset: fa-sack-brown-e1-grain-1x1, at: [1, 1], profile: none }
+  shop-counter:
+    name: Прилавок
+    use: [shop]
+    size: [5, 3]
+    items:
+      - { slot: chest, asset: fa-chest-wood-dark-a-1x1, at: [0, 0] }
+      - { slot: shelf, asset: fa-shelf-wood-dark-filled-b1-3x1, at: [1, 0] }
+      - { slot: crate, asset: fa-crate-wood-dark-a-1x1, at: [4, 0] }
+      - { slot: stool, asset: fa-stool-wood-dark-a-1x1, at: [2, 1] }
+      - { slot: counter-1, asset: fa-table-rectangle-wood-dark-filled-a1-2x1, at: [0.5, 2] }
+      - { slot: counter-2, asset: fa-table-rectangle-wood-dark-filled-a1-2x1, at: [2.5, 2] }
+  bath-wall:
+    name: Санузел у стены
+    use: [bath]
+    size: [5, 2]
+    items:
+      - { slot: toilet, asset: fa-toilet-metal-gray-a1-1x1, at: [0, 0] }
+      - { slot: sink, asset: fa-sink-metal-rusty-a1-1x1, at: [1, 0] }
+      - { slot: tub, asset: fa-bath-tub-metal-rusty-a-full-2x1, at: [3, 0] }
+      - { slot: mat, asset: fa-rug-rectangle-small-designa-red-a1-1x1, at: [3.5, 1], profile: none }
+  shrine:
+    name: Алтарь со свечами
+    use: [shrine, crypt, trophy]
+    size: [4, 3]
+    items:
+      - { slot: rug, asset: fa-rug-rectangle-medium-designa-red-a1-2x2, at: [1, 1], profile: none }
+      - { slot: candles-l, asset: fa-candelabra-metal-gray-a-1x1, at: [0, 0] }
+      - { slot: altar, asset: fa-altar-stone-slate-f-runner-red-a-2x1, at: [1, 0] }
+      - { slot: candles-r, asset: fa-candelabra-metal-gray-a-1x1, at: [3, 0] }
+
+lights:
+  candle:   { dim: 3,   bright: 1,   color: "#ffb35c", alpha: 0.35, luminosity: 0.45, animation: { type: torch, speed: 3, intensity: 3 }, glow: 0.18, glowRadius: 1.6 }
+  torch:    { dim: 6,   bright: 2.5, color: "#ff9c40", alpha: 0.4,  luminosity: 0.5,  animation: { type: torch, speed: 5, intensity: 5 }, glow: 0.22, glowRadius: 2.6 }
+  lamp:     { dim: 5,   bright: 2,   color: "#ffc16b", alpha: 0.35, luminosity: 0.5,  animation: { type: torch, speed: 2, intensity: 2 }, glow: 0.2,  glowRadius: 2.2 }
+  brazier:  { dim: 7,   bright: 3,   color: "#ff8a3a", alpha: 0.45, luminosity: 0.55, animation: { type: torch, speed: 4, intensity: 6 }, glow: 0.26, glowRadius: 2.8 }
+  cyan:     { dim: 5,   bright: 2,   color: "#5fe3d9", alpha: 0.4,  luminosity: 0.5,  animation: { type: pulse, speed: 2, intensity: 3 }, glow: 0.2,  glowRadius: 2.2 }
+  cold:     { dim: 4,   bright: 1,   color: "#9fc4ff", alpha: 0.25, luminosity: 0.4,  glow: 0.12, glowRadius: 2 }
+  mechanism: { dim: 6,  bright: 2,   color: "#ffd27a", alpha: 0.45, luminosity: 0.55, animation: { type: pulse, speed: 2, intensity: 4 }, glow: 0.28, glowRadius: 2.6 }
+
+doors:
+  wood:       { texture: canvas/doors/large/Door_Large_Wood_Dark_D_2x1.webp, animation: swing, double: true, sound: woodBasic }
+  wood-light: { texture: canvas/doors/large/Door_Large_Wood_Light_F_2x1.webp, animation: swing, double: true, sound: woodCreaky }
+  wood-small: { texture: canvas/doors/small/Door_Wood_Dark_C_1x1.webp, animation: swing, double: false, sound: woodBasic }
+  stone:      { texture: canvas/doors/small/Door_Stone_Earthy_A_1x1.webp, animation: slide, double: false, sound: stoneBasic }
+  portcullis: { texture: canvas/doors/large/Portcullis_Metal_Rusty_A_2x1.webp, animation: ascend, double: false, sound: jailHeavy }
+defaultDoor: wood
+
+style:
+  prompt: >-
+    hand-painted dark fantasy tabletop battlemap asset, strict top-down orthographic view looking straight down at 90 degrees,
+    soft diffuse light from the top-left, muted earthy palette with warm amber highlights, crisp detailed materials,
+    realistic proportions, readable silhouette at small size
+  avoid: >-
+    no perspective, no isometric or three-quarter angle, no visible side faces, no cast shadow on the ground, no floor or ground under the object,
+    no text, no letters, no logos, no watermark, no frame or border, no drop shadow, no glow halo
+  references: []
+
+generate:
+  # ── Бесшовные текстуры полов, стен и пустоты ───────────────────────────────
+  - { id: tex-slate,       kind: texture, prompt: "dark charcoal slate flagstone floor of irregular rectangular slabs with thin dark mortar lines, subtle cracks and wax drips, cold and grim crypt floor" }
+  - { id: tex-oak,         kind: texture, prompt: "worn dark oak floor planks running vertically, damp and slightly stained by spilled ale, visible nails and grain, tavern floor" }
+  - { id: tex-bluestone,   kind: texture, prompt: "blue-grey square stone tiles with tight joints, faint verdigris stains and dust, cold library floor" }
+  - { id: tex-limestone,   kind: texture, prompt: "pale worn limestone floor tiles of mixed sizes, polished paths and fine cracks, ancient temple hall floor" }
+  - { id: tex-cobble,      kind: texture, prompt: "rounded grey cobblestones packed with dark earth between them, old dungeon corridor floor" }
+  - { id: tex-dirt,        kind: texture, prompt: "packed brown earth with small pebbles and dry straw bits, cellar floor" }
+  - { id: tex-rock,        kind: texture, prompt: "rough dark natural bedrock surface with cracks and mineral veins, seen from above, deep underground rock mass" }
+  - { id: tex-wall-stone,  kind: wall,    prompt: "top of a thick castle wall seen from above: rows of rough grey masonry blocks with deep mortar joints" }
+  - { id: tex-wall-timber, kind: wall,    prompt: "top of a timber frame wall seen from above: dark wooden beams and plaster strips" }
+
+  # ── Мебель и крупные предметы (коллизии) ──────────────────────────────────
+  - { id: sarcophagus,      kind: prop, footprint: [2, 1],   profile: low,     collision: rect,    prompt: "a stone sarcophagus with a carved lid showing a sleeping knight, chipped corners and old wax drips", tags: [crypt, tomb] }
+  - { id: sarcophagus-open, kind: prop, footprint: [2, 1],   profile: low,     collision: rect,    prompt: "an open stone sarcophagus with its heavy lid pushed aside, dusty bones inside", tags: [crypt, tomb] }
+  - { id: crypt-plinth,     kind: prop, footprint: [2, 2],   profile: low,     collision: rect,    prompt: "a square dark granite burial plinth with a carved raven relief and melted candles in the corners", tags: [crypt] }
+  - { id: bar-counter,      kind: prop, footprint: [3.5, 1], profile: low,     collision: rect,    prompt: "a long heavy wooden bar counter with brass trim, tankards, a rag and wet rings on the top", tags: [tavern] }
+  - { id: tap-stand,        kind: prop, footprint: [1, 2],   profile: low,     collision: rect,    prompt: "a wooden stand with three small ale casks lying side by side with brass taps", tags: [tavern] }
+  - { id: barrel,           kind: prop, footprint: [1, 1],   profile: solid,   collision: ellipse, prompt: "a single oak barrel with iron hoops, seen from directly above showing the round lid", tags: [tavern, storage] }
+  - { id: barrel-big,       kind: prop, footprint: [2, 2],   profile: solid,   collision: ellipse, prompt: "a huge oak beer tun barrel with thick iron hoops and a stamped tankard symbol on the round lid", tags: [tavern] }
+  - { id: cask-rack,        kind: prop, footprint: [3, 1],   profile: solid,   collision: rect,    prompt: "a wooden rack holding three ale casks lying horizontally side by side", tags: [tavern, storage] }
+  - { id: table-round,      kind: prop, footprint: [2, 2],   profile: low,     collision: ellipse, prompt: "a round wooden tavern table with a scattered card game, coins and two tankards on top", tags: [tavern] }
+  - { id: table-long,       kind: prop, footprint: [3, 1],   profile: low,     collision: rect,    prompt: "a long rough wooden table with an open ledger, an inkwell, papers and a candle", tags: [tavern, office] }
+  - { id: bench,            kind: prop, footprint: [2, 1],   profile: none,    prompt: "a simple worn wooden bench", tags: [tavern] }
+  - { id: chair,            kind: prop, footprint: [1, 1],   profile: none,    prompt: "a simple wooden chair seen from above", tags: [tavern, office] }
+  - { id: crate,            kind: prop, footprint: [1, 1],   profile: solid,   collision: rect,    prompt: "a wooden cargo crate with rope handles and a red customs wax seal on the lid", tags: [storage, customs] }
+  - { id: crate-stack,      kind: prop, footprint: [2, 2],   profile: solid,   collision: rect,    prompt: "a stack of four wooden customs crates with paper tags and rope", tags: [storage, customs] }
+  - { id: sack-pile,        kind: prop, footprint: [2, 1],   profile: low,     collision: rect,    prompt: "a pile of burlap grain sacks tied with twine", tags: [storage] }
+  - { id: chest,            kind: prop, footprint: [1, 1],   profile: low,     collision: rect,    prompt: "a closed iron-bound treasure chest with a heavy padlock", tags: [treasure] }
+  - { id: bookshelf,        kind: prop, footprint: [2, 1],   profile: solid,   collision: rect,    prompt: "a tall wooden bookshelf seen from directly above, only the top board and the spines of books visible along the front", tags: [library, office] }
+  - { id: archive-cabinet,  kind: prop, footprint: [2, 1],   profile: solid,   collision: rect,    prompt: "a wooden archive cabinet with many small labelled drawers, seen from directly above", tags: [library] }
+  - { id: desk,             kind: prop, footprint: [2, 1],   profile: low,     collision: rect,    prompt: "a writing desk with scrolls, a quill, a brass lamp and a stamp pad", tags: [office, library] }
+  - { id: mirror-stand,     kind: prop, footprint: [2, 1],   profile: solid,   collision: rect,    prompt: "a tall standing mirror in a tarnished copper frame on a tilted wooden stand, dark reflective glass", tags: [archive, magic] }
+  - { id: brazier-cyan,     kind: prop, footprint: [1, 1],   profile: low,     collision: ellipse, light: cyan, prompt: "a round bronze brazier on three legs burning with turquoise magical flames", tags: [magic, light] }
+  - { id: brazier,          kind: prop, footprint: [1, 1],   profile: low,     collision: ellipse, light: brazier, prompt: "a round iron brazier full of glowing coals and orange flames", tags: [light] }
+  - { id: candelabra,       kind: prop, footprint: [1, 1],   profile: none,    light: candle, prompt: "a cluster of melted church candles on an iron floor candelabra", tags: [crypt, light] }
+  - { id: brass-mechanism,  kind: prop, footprint: [3, 2],   profile: solid,   collision: rect,    light: mechanism, prompt: "a large brass clockwork mechanism with interlocking gears, levers and a dark faceted crystal polyhedron engraved with runes in the centre", tags: [puzzle, magic] }
+  - { id: pedestal,         kind: prop, footprint: [1, 1],   profile: low,     collision: rect,    prompt: "a square carved stone pedestal with an empty top", tags: [temple, puzzle] }
+  - { id: pillar,           kind: prop, footprint: [1, 1],   profile: solid,   collision: ellipse, prompt: "a round stone column seen from directly above, its capital top and fluted edge", tags: [temple, hall] }
+  - { id: statue,           kind: prop, footprint: [1, 1],   profile: solid,   collision: ellipse, prompt: "a weathered stone statue of a hooded guardian seen from directly above on a round base", tags: [temple] }
+  - { id: altar,            kind: prop, footprint: [2, 1],   profile: low,     collision: rect,    prompt: "a stone altar slab with a red cloth, candles and an offering bowl", tags: [temple] }
+  - { id: weapon-rack,      kind: prop, footprint: [2, 1],   profile: low,     collision: rect,    prompt: "a wooden weapon rack with spears, a sword and a shield", tags: [guard] }
+  - { id: bed,              kind: prop, footprint: [1, 2],   profile: low,     collision: rect,    prompt: "a narrow wooden bed with a straw mattress and a rough wool blanket", tags: [quarters] }
+  - { id: rubble,           kind: prop, footprint: [2, 2],   profile: limited, collision: ellipse, prompt: "a heap of collapsed masonry rubble and broken stones", tags: [ruin, cave] }
+  - { id: boulder,          kind: prop, footprint: [1, 1],   profile: solid,   collision: ellipse, prompt: "a large rough grey boulder", tags: [cave] }
+  - { id: stalagmites,      kind: prop, footprint: [1, 1],   profile: solid,   collision: ellipse, prompt: "a cluster of wet limestone stalagmites seen from above", tags: [cave] }
+  - { id: well,             kind: prop, footprint: [2, 2],   profile: low,     collision: ellipse, prompt: "a round stone well with a dark water opening and a wooden bucket on the rim", tags: [yard] }
+  - { id: rug,              kind: prop, footprint: [3, 2],   profile: none,    prompt: "a faded red woven rug with geometric border pattern, slightly wrinkled", tags: [tavern, quarters] }
+
+  # ── Отсылки «Таможни последней бочки» (лежат на мебели, без коллизии) ───────
+  - { id: ref-chainsaw-set,  maps: [last-barrel-customs], kind: prop, footprint: [1.6, 0.9], profile: none, prompt: "a battered old chainsaw with a missing grip, a stitched leather-bound book with a grim face on the cover, and a small reel-to-reel tape recorder, arranged together", tags: [reference] }
+  - { id: ref-puzzle-box,    maps: [last-barrel-customs], kind: prop, footprint: [0.8, 0.8], profile: none, prompt: "an ornate brass puzzle cube with engraved patterns and a few hanging iron chains", tags: [reference] }
+  - { id: ref-silver-sphere, maps: [last-barrel-customs], kind: prop, footprint: [0.7, 0.7], profile: none, prompt: "a polished silver metal sphere resting in a small stone holder", tags: [reference] }
+  - { id: ref-frost-axe,     maps: [last-barrel-customs], kind: prop, footprint: [1.2, 0.6], profile: none, prompt: "a single northern bearded battle axe lying flat, its broad crescent steel blade covered in white frost and small ice crystals with faint pale blue runes, a long leather-wrapped wooden handle, the whole axe fully visible", tags: [reference] }
+  - { id: ref-card-game,     maps: [last-barrel-customs], kind: prop, footprint: [1.2, 1.2], profile: none, prompt: "a fantasy card game in progress: two rows of illustrated cards, coins and a score board", tags: [reference] }
+  - { id: ref-hat-journal,   maps: [last-barrel-customs], kind: prop, footprint: [1.2, 0.9], profile: none, prompt: "a weathered cowboy hat lying next to an open handwritten journal and a bottle", tags: [reference] }
+  - { id: ref-doom-helmet,   maps: [last-barrel-customs], kind: prop, footprint: [1, 1],     profile: none, prompt: "an olive green armored combat helmet with an amber visor next to a folded turquoise shirt with a palm tree print and red collar", tags: [reference] }
+  - { id: ref-crystal,       maps: [last-barrel-customs], kind: prop, footprint: [0.8, 0.8], profile: none, prompt: "an elongated four-sided violet crystal shard glowing faintly", tags: [reference] }
+  - { id: ref-golden-idol,   maps: [last-barrel-customs], kind: prop, footprint: [0.8, 0.8], profile: none, prompt: "a small golden idol figurine next to a small leather bag of sand", tags: [reference] }
+
+  # ── Ловушки ───
+  - { id: pit-spikes,           kind: prop, footprint: [2, 2], profile: low, collision: rect, prompt: "a square section of a deep dark pit filled edge to edge with many sharpened wooden stakes pointing straight up, only the pale stake tips and the black depth between them visible, a few old bones and dried blood among the stakes", tags: [reference, trap] }
+
+  # ── Напольные знаки и декали (проходимые) ─────────────────────────────────
+  - { id: seal-raven,  maps: [last-barrel-customs], kind: decal, footprint: [1, 1], prompt: "a round bronze floor seal plate engraved with a raven symbol, set into stone", tags: [puzzle] }
+  - { id: seal-mug,    maps: [last-barrel-customs], kind: decal, footprint: [1, 1], prompt: "a round bronze floor seal plate engraved with a tankard symbol, set into stone", tags: [puzzle] }
+  - { id: seal-mirror, maps: [last-barrel-customs], kind: decal, footprint: [1, 1], prompt: "a round bronze floor seal plate engraved with a hand mirror symbol, set into stone", tags: [puzzle] }
+  - { id: decal-cracks, kind: decal, footprint: [2, 2], prompt: "dark cracks spreading in a stone floor, only the cracks themselves", tags: [scatter] }
+  - { id: decal-moss,   kind: decal, footprint: [2, 2], prompt: "a patch of green moss and damp stains growing between floor stones, soft ragged edges", tags: [scatter] }
+  - { id: decal-puddle, kind: decal, footprint: [2, 1], prompt: "a shallow dark water puddle with subtle reflections, irregular soft edges", tags: [scatter] }
+  - { id: decal-straw,  kind: decal, footprint: [1, 1], prompt: "scattered loose straw strands", tags: [scatter] }
+  - { id: decal-bones,  kind: decal, footprint: [1, 1], prompt: "a few scattered old bones and a cracked skull", tags: [scatter, crypt] }
+  - { id: decal-papers, kind: decal, footprint: [1, 1], prompt: "a few scattered parchment papers and customs tags with red wax seals", tags: [scatter, customs] }
+  - { id: decal-wax,    kind: decal, footprint: [1, 1], prompt: "melted candle wax drips and a few burnt out candle stubs", tags: [scatter, crypt] }
+  - { id: decal-debris, kind: decal, footprint: [1, 1], prompt: "small stone debris, pebbles and dust", tags: [scatter] }
+
+  # ── Мелочь для заполнения комнат (scatter layer: props, place: wall) — генерируется листами 2 × 2 ──
+  - { id: stool,         kind: prop,  footprint: [0.7, 0.7], profile: none, prompt: "a small round three-legged wooden stool", tags: [clutter, tavern] }
+  - { id: tankards,      kind: prop,  footprint: [0.7, 0.6], profile: none, prompt: "three pewter tankards and a small puddle of spilled ale", tags: [clutter, tavern] }
+  - { id: wine-bottles,  kind: prop,  footprint: [0.8, 0.6], profile: none, prompt: "a few dusty glass wine bottles lying and standing together", tags: [clutter, tavern, storage] }
+  - { id: bucket,        kind: prop,  footprint: [0.6, 0.6], profile: none, prompt: "a wooden bucket with iron bands, half full of dark water", tags: [clutter, storage, tavern] }
+  - { id: clay-jars,     kind: prop,  footprint: [0.9, 0.9], profile: none, prompt: "a cluster of three clay storage jars with cloth covers tied by string", tags: [clutter, storage] }
+  - { id: burlap-sack,   kind: prop,  footprint: [0.8, 0.8], profile: none, prompt: "a single tied burlap sack slumped on the floor", tags: [clutter, storage, tavern] }
+  - { id: broken-crate,  kind: prop,  footprint: [1, 1],     profile: none, prompt: "a smashed wooden crate with broken planks and spilled straw", tags: [clutter, storage, customs] }
+  - { id: book-stack,    kind: prop,  footprint: [0.7, 0.6], profile: none, prompt: "a stack of old leather-bound books", tags: [clutter, library] }
+  - { id: scroll-pile,   kind: prop,  footprint: [0.9, 0.7], profile: none, prompt: "a pile of rolled parchment scrolls tied with red ribbons", tags: [clutter, library, customs] }
+  - { id: candle-stubs,  kind: prop,  footprint: [0.6, 0.6], profile: none, prompt: "a few melted candle stubs on a small iron dish with wax drips", tags: [clutter, crypt, temple] }
+  - { id: skull-pile,    kind: prop,  footprint: [0.8, 0.8], profile: none, prompt: "a small heap of old skulls and long bones", tags: [clutter, crypt] }
+  - { id: funeral-urn,   kind: prop,  footprint: [0.6, 0.6], profile: none, prompt: "a round bronze funeral urn with a lid, green patina", tags: [clutter, crypt, temple] }
+  - { id: decal-cobweb,  kind: decal, footprint: [1.2, 1.2], sheet: none, prompt: "thin dusty grey spider cobweb strands only, anchored exactly in the top-left corner of the image, radial threads and a few spiral rings fanning out toward the bottom-right and thinning away; no fog, no mist, no haze, no glow and no background fill, everything between the threads fully transparent", tags: [cobweb] }
+

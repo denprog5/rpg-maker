@@ -1,0 +1,37 @@
+{
+  "id": "rug",
+  "kind": "prop",
+  "file": "rug.webp",
+  "width": 600,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    3,
+    2
+  ],
+  "profile": "none",
+  "tags": [
+    "tavern",
+    "quarters"
+  ],
+  "prompt": "a faded red woven rug with geometric border pattern, slightly wrinkled",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:07.765Z",
+    "raw": "_raw\\smwzh3lah-1\\rug.png",
+    "attempt": 1,
+    "seconds": 62,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.289,
+    "touchesEdge": false,
+    "aspectMatch": 0.918,
+    "coverage": 0.823
+  }
+}

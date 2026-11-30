@@ -1,0 +1,38 @@
+{
+  "id": "pedestal",
+  "kind": "prop",
+  "file": "pedestal.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "temple",
+    "puzzle"
+  ],
+  "prompt": "a square carved stone pedestal with an empty top",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:20:51.541Z",
+    "raw": "_raw\\pedestal.png",
+    "attempt": 1,
+    "seconds": 192,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.201,
+    "touchesEdge": false,
+    "aspectMatch": 0.996,
+    "coverage": 0.883
+  }
+}

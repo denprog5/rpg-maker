@@ -1,0 +1,40 @@
+{
+  "id": "ref-crystal",
+  "kind": "prop",
+  "file": "ref-crystal.webp",
+  "width": 160,
+  "height": 160,
+  "ppc": 200,
+  "footprint": [
+    0.8,
+    0.8
+  ],
+  "profile": "none",
+  "tags": [
+    "reference"
+  ],
+  "prompt": "an elongated four-sided violet crystal shard glowing faintly",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:28.427Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-ref-doom-helmet+ref-crystal+ref-golden-idol+tankards.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 1
+  },
+  "qa": {
+    "ok": false,
+    "problems": [
+      "пропорции 0.377 не совпадают с footprint 1",
+      "объект занимает только 22% своей клетки"
+    ],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.812,
+    "touchesEdge": false,
+    "aspectMatch": 0.377,
+    "coverage": 0.224
+  }
+}

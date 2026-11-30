@@ -1,0 +1,31 @@
+{
+  "id": "tex-wall-timber",
+  "kind": "wall",
+  "file": "tex-wall-timber.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "top of a timber frame wall seen from above: dark wooden beams and plaster strips",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:07:28.299Z",
+    "raw": "_raw\\tex-wall-timber.png",
+    "attempt": 1,
+    "seconds": 145,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.537,
+    "seamAfter": 1.537,
+    "madeSeamless": false,
+    "mean": 59.336,
+    "std": 36.145,
+    "lightingSpread": 2.216
+  }
+}

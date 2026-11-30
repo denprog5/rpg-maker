@@ -1,0 +1,37 @@
+{
+  "id": "archive-cabinet",
+  "kind": "prop",
+  "file": "archive-cabinet.webp",
+  "width": 400,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    2,
+    1
+  ],
+  "profile": "solid",
+  "collision": "rect",
+  "tags": [
+    "library"
+  ],
+  "prompt": "a wooden archive cabinet with many small labelled drawers, seen from directly above",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T16:14:27.850Z",
+    "raw": "_raw\\archive-cabinet.png",
+    "attempt": 1,
+    "seconds": 190,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1536,
+    "rawHeight": 1024,
+    "transparentRaw": 0.378,
+    "touchesEdge": false,
+    "aspectMatch": 0.991,
+    "coverage": 0.847
+  }
+}

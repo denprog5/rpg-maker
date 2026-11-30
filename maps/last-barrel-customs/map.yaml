@@ -1,0 +1,196 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# «Таможня последней бочки» — пилот rpg-maker. Перенесено из согласованной схемы
+# E:\landings\rpg\maps\last-barrel-customs\plan.json: комнаты, коридоры, двери, препятствия, свет и маршрут те же.
+id: last-barrel-customs
+name: Таможня последней бочки
+version: "4"
+approval: approved
+style: dark-dungeon
+grid: { cols: 40, rows: 30, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0.65, globalLight: false, fog: individual }
+entrance: { a: [0, 27], b: [0, 30] }
+exit: { a: [37, 0], b: [40, 0] }
+spawn: [3, 26, 5, 3]
+route: { width: 3 }
+party: 5
+design: design.md
+
+levels:
+  - id: main
+    name: Таможня
+    areas:
+      - { id: crypt,   name: Немой склеп,       kind: room, rect: [3, 17, 14, 13], floor: slate,     mood: Страшная }
+      - { id: pub,     name: Пивная досмотровая, kind: room, rect: [3, 3, 14, 10],  floor: oak,       mood: Смешная }
+      - { id: archive, name: Архив зеркал,       kind: room, rect: [22, 3, 13, 10], floor: bluestone, mood: Таинственная }
+      - { id: hall,    name: Зал трёх печатей,   kind: room, rect: [22, 17, 13, 11], floor: limestone, mood: Головоломка }
+      - { id: entry,   name: Вход,               kind: corridor, rect: [0, 27, 3, 3],  floor: cobble, openTo: [crypt] }
+      - { id: stair,   name: Проход к склепу,    kind: corridor, rect: [8, 13, 3, 4],  floor: cobble, openTo: [pub] }
+      - { id: gallery, name: Переход в архив,    kind: corridor, rect: [17, 7, 5, 3],  floor: cobble, openTo: [archive] }
+      - { id: descent, name: Спуск в зал,        kind: corridor, rect: [27, 13, 3, 4], floor: cobble, openTo: [hall] }
+      - { id: outlet,  name: Выходной коридор,   kind: corridor, rects: [[35, 21, 5, 3], [37, 0, 3, 21]], floor: cobble }
+
+    openings:
+      - { id: crypt-door,   a: [8, 17],  b: [11, 17], kind: door, door: wood }
+      - { id: archive-door, a: [17, 7],  b: [17, 10], kind: door, door: wood-light }
+      - { id: puzzle-door,  a: [27, 13], b: [30, 13], kind: door, door: wood }
+      - { id: exit-gate,    a: [35, 21], b: [35, 24], kind: door, door: portcullis, state: locked, label: Ворота открываются после верной последовательности печатей }
+
+    props:
+      # Немой склеп
+      - { id: sarc-west-upper, asset: sarcophagus,      at: [4, 19.5] }
+      - { id: sarc-west-lower, asset: sarcophagus-open, at: [4, 23.5] }
+      - { id: sarc-east-upper, asset: sarcophagus,      at: [13, 19.5] }
+      - { id: sarc-east-lower, asset: sarcophagus,      at: [13, 25.5], flip: true }
+      - { id: candles-1, asset: candelabra, at: [6.1, 18.1] }
+      - { id: candles-2, asset: candelabra, at: [11.9, 23.7] }
+      - { id: candles-3, asset: candelabra, at: [6.1, 24.5] }
+      - { id: evil-dead,  asset: ref-chainsaw-set,  at: [4.2, 19.55] }
+      - { id: hellraiser, asset: ref-puzzle-box,    at: [4.6, 23.6] }
+      - { id: phantasm,   asset: ref-silver-sphere, at: [13.65, 19.65] }
+      - { id: raven-seal, asset: seal-raven,        at: [13.6, 25.6], size: [0.8, 0.8] }
+      # Плотность из готовых композиций FA: кости, саваны, свечи — вне маршрута и точки входа отряда
+      - { id: crypt-bones-w,  asset: fa-bones-white-arranged-a3-2x2,           at: [3.2, 21.3] }
+      - { id: crypt-bones-se, asset: fa-bones-white-arranged-a1-2x2,           at: [15, 27.9] }
+      - { id: crypt-shroud-w, asset: fa-skeleton-humanoid-white-arranged-a1-1x2, at: [6.9, 21] }
+      - { id: crypt-shroud-e, asset: fa-skeleton-humanoid-white-arranged-a2-1x2, at: [16, 22] }
+      - { id: crypt-shroud-s, asset: fa-skeleton-humanoid-white-arranged-a4-1x2, at: [11.3, 27.9] }
+      - { id: crypt-candles-nw, asset: fa-candles-black-arranged-a3-1x1, at: [3.1, 17.2] }
+      - { id: crypt-candles-e,  asset: fa-candles-black-arranged-a1-1x1, at: [15.3, 19.3] }
+      - { id: crypt-altar,  asset: fa-altar-stone-slate-f-runner-black-a-2x1,  at: [13.2, 22.4] }
+      - { id: crypt-rubble, asset: rubble, at: [12.3, 17.2] }
+      # Пивная досмотровая
+      - { id: bar-left,   asset: bar-counter, at: [4, 4] }
+      - { id: bar-right,  asset: bar-counter, at: [7.5, 4] }
+      - { id: big-barrel, asset: barrel-big,  at: [15, 3] }
+      - { id: gaming-table, asset: table-round, at: [4, 8] }
+      - { id: chair-1, asset: chair, at: [6.05, 8.5], rot: 90 }
+      - { id: chair-2, asset: chair, at: [4.5, 10.05], rot: 180 }
+      - { id: journal-table, asset: table-long, at: [12, 5] }
+      - { id: casks, asset: cask-rack, at: [12, 11] }
+      - { id: barrel-1, asset: barrel, at: [3.1, 11.05] }
+      - { id: witcher,    asset: ref-card-game,   at: [4.4, 8.4] }
+      - { id: rdr2,       asset: ref-hat-journal, at: [13.0, 5.05] }
+      - { id: god-of-war, asset: ref-frost-axe,   at: [14.6, 5.2] }
+      # Обстановка без коллизий: табуреты у стойки, ковёр, скамья у стола
+      - { id: bar-stool-1, asset: stool, at: [5.1, 5.2] }
+      - { id: bar-stool-2, asset: stool, at: [6.6, 5.25] }
+      - { id: bar-stool-3, asset: stool, at: [8.7, 5.2] }
+      - { id: bar-stool-4, asset: stool, at: [10.2, 5.25] }
+      - { id: pub-rug,     asset: rug,   at: [8, 7.5] }
+      - { id: pub-bench,   asset: bench, at: [12, 6.05] }
+      # Запасы таможни из композиций FA: ящики, бочки, мешки у стен
+      - { id: pub-stock-ne,  asset: fa-storage-arrangement-a11-1x1,  at: [16, 5.9] }
+      - { id: pub-stock-se,  asset: fa-storage-arrangement-b46-2x2,  at: [15, 11] }
+      - { id: pub-stock-s,   asset: fa-storage-arrangement-c11-3x1,  at: [12, 12.05] }
+      - { id: pub-stock-w,   asset: fa-storage-arrangement-a32-1x2,  at: [3.1, 5.6] }
+      - { id: pub-stock-sw,  asset: fa-storage-arrangement-a25-2x2,  at: [5.6, 11] }
+      - { id: pub-decor-n,   asset: fa-arranged-decor-a11-2x1,       at: [12.5, 3.1] }
+      - { id: pub-table-2,   asset: fa-table-round-arrangement-wood-ashen-filled-b1-2x2, at: [5.9, 6.2] }
+      # Архив зеркал
+      - { id: mirror-conan,  asset: mirror-stand, at: [23, 4] }
+      - { id: mirror-alice,  asset: mirror-stand, at: [27, 4] }
+      - { id: mirror-seal,   asset: mirror-stand, at: [31, 4] }
+      - { id: archive-shelf, asset: bookshelf,       at: [32, 6] }
+      - { id: archive-cab,   asset: archive-cabinet, at: [32, 7] }
+      - { id: archive-desk,  asset: desk,            at: [22.1, 11.0] }
+      - { id: archive-books, asset: book-stack,      at: [22.35, 11.15] }
+      - { id: archive-chair, asset: chair,           at: [22.6, 10.1], rot: 180 }
+      - { id: brazier-east,  asset: brazier-cyan,    at: [31.5, 10.5] }
+      # Полки между зеркалами и шкаф у южной стены
+      - { id: archive-shelf-1, asset: bookshelf,       at: [25, 3] }
+      - { id: archive-shelf-3, asset: bookshelf,       at: [33, 3] }
+      - { id: archive-cab-s,   asset: archive-cabinet, at: [33, 12] }
+      - { id: archive-desk-2,  asset: desk,            at: [30.3, 8.7] }
+      - { id: archive-books-2, asset: book-stack,      at: [30.6, 8.8] }
+      - { id: archive-chair-2, asset: chair,           at: [30.8, 7.75], rot: 180 }
+      - { id: archive-scrolls-s, asset: scroll-pile,   at: [24.9, 11.95] }
+      - { id: archive-books-s,   asset: book-stack,    at: [25.95, 11.95] }
+      # Зал трёх печатей
+      - { id: engine,       asset: brass-mechanism, at: [27, 20] }
+      - { id: pedestal-w1,  asset: pedestal, at: [23, 24] }
+      - { id: pedestal-w2,  asset: pedestal, at: [23, 25] }
+      - { id: pedestal-e1,  asset: pedestal, at: [33, 25] }
+      - { id: pedestal-e2,  asset: pedestal, at: [33, 26] }
+      - { id: doom-vice-city, asset: ref-doom-helmet, at: [23.05, 24.05], size: [0.9, 0.9] }
+      - { id: quake,          asset: ref-crystal,     at: [33.1, 25.1] }
+      - { id: indiana-jones,  asset: ref-golden-idol, at: [33.1, 26.1] }
+      - { id: hall-pillar-1, asset: pillar, at: [22.2, 17.2] }
+      - { id: hall-pillar-2, asset: pillar, at: [33.8, 26.8], light: false }
+      - { id: hall-pillar-3, asset: pillar, at: [25.5, 22.5], label: Колонна с треснувшей печатью — укрытие посреди зала }
+      # Стражи у западной стены и свечи; центр и подходы к печатям свободны
+      - { id: hall-statue-1, asset: statue, at: [22.1, 20.5] }
+      - { id: hall-statue-2, asset: statue, at: [22.1, 26.8] }
+      - { id: hall-candles-n, asset: fa-candles-black-arranged-a4-1x1, at: [24.5, 17.2] }
+      - { id: hall-candles-s, asset: fa-candles-black-arranged-a2-1x1, at: [31.6, 26.9] }
+      - { id: hall-altar,     asset: fa-altar-stone-earthy-c-2x1, at: [27.5, 27] }
+
+    decals:
+      - { asset: seal-raven,  at: [25, 23] }
+      - { asset: seal-mug,    at: [28, 24] }
+      - { asset: seal-mirror, at: [31, 24] }
+
+    scatter:
+      - { assets: [decal-bones, decal-wax, decal-cracks], density: 0.07, areas: [crypt], nearWalls: 0.8, seed: 3 }
+      - { assets: [decal-straw, decal-papers], density: 0.06, areas: [pub], nearWalls: 0.6, seed: 5 }
+      - { assets: [decal-papers, decal-cracks], density: 0.035, areas: [archive], seed: 7 }
+      - { assets: [decal-cracks, decal-debris], density: 0.03, areas: [hall], seed: 11 }
+      - { assets: [decal-debris, decal-moss, decal-puddle], density: 0.07, areas: [entry, stair, gallery, descent, outlet], nearWalls: 0.7, seed: 13 }
+      # Наполнение: паутина в углах и мелочь вдоль стен по типу комнаты (без коллизий, не на маршруте и не в проёмах)
+      # Паутина пака нарисована от левого верхнего угла; у паутины FA угол другой, поэтому берём только свою.
+      - { assets: [decal-cobweb], density: 1, place: corner, rotate: align, avoidRoute: false, scale: [0.9, 1.3], opacity: [0.6, 0.85], seed: 17 }
+      - { assets: ["#crypt+clutter"],   density: 0.22, place: wall, layer: props, areas: [crypt],   spacing: 1.5, seed: 21 }
+      - { assets: ["#tavern+clutter"],  density: 0.2,  place: wall, layer: props, areas: [pub],     spacing: 1.4, seed: 23 }
+      - { assets: ["#library+clutter"], density: 0.18, place: wall, layer: props, areas: [archive], spacing: 1.6, seed: 25 }
+      - { assets: ["#temple+clutter"],  density: 0.1,  place: wall, layer: props, areas: [hall],    spacing: 2.2, seed: 27 }
+      # Плотность из Forgotten Adventures (библиотека fa): мелочь по тегам разделов набора
+      - { assets: ["#stein", "#barrel+wood", "#sack+cloth", "#basket+filled"], density: 0.35, place: wall, layer: props, areas: [pub], spacing: 1, seed: 31 }
+      - { assets: ["#bone+pile", "#candle+wax", "#rag+decayed"], density: 0.3, place: wall, layer: props, areas: [crypt], spacing: 1, seed: 33 }
+      - { assets: ["#book+pile", "#scroll", "#inkwell"], density: 0.35, place: wall, layer: props, areas: [archive], spacing: 1, seed: 35 }
+      - { assets: ["#candle+holder", "#vase"], density: 0.15, place: wall, layer: props, areas: [hall], spacing: 1.6, seed: 37 }
+      - { assets: ["#firewood", "#crate+filled", "#sack+cloth"], density: 0.2, place: wall, layer: props, areas: [entry, gallery, descent], spacing: 1.3, seed: 39 }
+
+    lights:
+      # Склеп — самый тёмный: свечи у саркофагов (из предметов candelabra)
+      # Пивная — тёплая
+      - { at: [6, 5.6],  preset: lamp }
+      - { at: [14, 7],   preset: lamp }
+      - { at: [8, 11],   preset: lamp }
+      # Архив — холодный
+      - { at: [24, 6],   preset: cyan }
+      - { at: [27, 9],   preset: cold }
+      # Зал — самый заметный акцент на механизме (из brass-mechanism) и факелы
+      - { at: [23, 18],  preset: torch }
+      - { at: [33, 19],  preset: torch }
+      - { at: [34, 23],  preset: torch }
+      - { at: [27, 26],  preset: torch }
+      # Коридоры
+      - { at: [1, 28],   preset: torch }
+      - { at: [9, 15],   preset: torch }
+      - { at: [19, 8],   preset: torch }
+      - { at: [28, 15],  preset: torch }
+      - { at: [37.5, 22], preset: torch }
+      - { at: [38, 16],  preset: torch }
+      - { at: [38, 8],   preset: torch }
+      - { at: [38, 1.5], preset: torch }
+
+    regions:
+      - { id: seal-raven,  name: Печать Ворона (1),  rect: [25, 23, 1, 1], color: "#7a5cff", hidden: true }
+      - { id: seal-mug,    name: Печать Кружки (2),  rect: [28, 24, 1, 1], color: "#ffb020", hidden: true }
+      - { id: seal-mirror, name: Печать Зеркала (3), rect: [31, 24, 1, 1], color: "#40d0ff", hidden: true }
+
+references:
+  - { id: evil-dead,  prop: evil-dead,  title: Зловещие мертвецы 2, note: "потёртая пила, книга в коже и магнитофон на крышке саркофага" }
+  - { id: hellraiser, prop: hellraiser, title: Восставший из ада, note: латунная головоломка с цепями }
+  - { id: phantasm,   prop: phantasm,   title: Фантазм, note: серебряная сфера на каменной подставке }
+  - { id: raven-seal, prop: raven-seal, title: Печать Ворона, note: "на торце саркофага, подсвечена свечой" }
+  - { id: god-of-war, prop: god-of-war, title: God of War, note: северный топор в инее охлаждает бочку }
+  - { id: witcher,    prop: witcher,    title: Ведьмак 3, note: недоигранная партия в духе гвинта со своими картами }
+  - { id: rdr2,       prop: rdr2,       title: Red Dead Redemption 2, note: "журнал после попойки: «Ленни найден. Напиток — нет»" }
+  - { id: mug-seal,   prop: big-barrel, title: Печать Кружки, note: на крышке большой бочки }
+  - { id: conan,      prop: mirror-conan, title: Конан-разрушитель, note: силуэт в треснувшем стекле }
+  - { id: alice,      prop: mirror-alice, title: Алиса в Зазеркалье, note: шахматная комната в зеркале }
+  - { id: mirror-seal, prop: mirror-seal, title: Печать Зеркала, note: знак в третьем стекле }
+  - { id: bg3,        prop: engine,       title: Baldur’s Gate 3, note: рунный многогранник в механизме }
+  - { id: doom-vice-city, prop: doom-vice-city, title: DOOM и Vice City, note: оливковый шлем и рубашка с пальмами }
+  - { id: quake,      prop: quake,         title: Quake, note: вытянутый фиолетовый кристалл }
+  - { id: indiana-jones, prop: indiana-jones, title: Индиана Джонс, note: золотая фигурка и мешочек песка }

@@ -1,0 +1,37 @@
+{
+  "id": "decal-papers",
+  "kind": "decal",
+  "file": "decal-papers.webp",
+  "width": 200,
+  "height": 200,
+  "ppc": 200,
+  "footprint": [
+    1,
+    1
+  ],
+  "tags": [
+    "scatter",
+    "customs"
+  ],
+  "prompt": "a few scattered parchment papers and customs tags with red wax seals",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:13:33.695Z",
+    "raw": "_raw\\smwzh7kl2-3\\sheet-decal-straw+decal-papers+decal-wax.png",
+    "attempt": 1,
+    "seconds": 73,
+    "size": "1024x1024",
+    "sheet": 1
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.522,
+    "touchesEdge": false,
+    "aspectMatch": 0.994,
+    "coverage": 0.643
+  }
+}

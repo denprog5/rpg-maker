@@ -1,0 +1,31 @@
+{
+  "id": "tex-oak",
+  "kind": "texture",
+  "file": "tex-oak.webp",
+  "width": 1024,
+  "height": 1024,
+  "ppc": 200,
+  "tags": [],
+  "prompt": "worn dark oak floor planks running vertically, damp and slightly stained by spilled ale, visible nails and grain, tavern floor",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T09:34:55.167Z",
+    "raw": "_raw\\tex-oak.png",
+    "attempt": 1,
+    "seconds": 511,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "seamBefore": 1.649,
+    "seamAfter": 0.888,
+    "madeSeamless": true,
+    "mean": 57.101,
+    "std": 14.537,
+    "lightingSpread": 2.62
+  }
+}

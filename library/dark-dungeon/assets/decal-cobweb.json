@@ -1,0 +1,35 @@
+{
+  "id": "decal-cobweb",
+  "kind": "decal",
+  "file": "decal-cobweb.webp",
+  "width": 240,
+  "height": 240,
+  "ppc": 200,
+  "footprint": [
+    1.2,
+    1.2
+  ],
+  "tags": [
+    "cobweb"
+  ],
+  "prompt": "thin dusty grey spider cobweb strands only, anchored exactly in the top-left corner of the image, radial threads and a few spiral rings fanning out toward the bottom-right and thinning away; no fog, no mist, no haze, no glow and no background fill, everything between the threads fully transparent",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:16:48.214Z",
+    "raw": "_raw\\smwzhcfsl-1\\decal-cobweb.png",
+    "attempt": 1,
+    "seconds": 57,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.935,
+    "touchesEdge": true,
+    "aspectMatch": 0.933,
+    "coverage": 0.098
+  }
+}

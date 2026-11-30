@@ -1,0 +1,38 @@
+{
+  "id": "pit-spikes",
+  "kind": "prop",
+  "file": "pit-spikes.webp",
+  "width": 400,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    2,
+    2
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "reference",
+    "trap"
+  ],
+  "prompt": "a square section of a deep dark pit filled edge to edge with many sharpened wooden stakes pointing straight up, only the pale stake tips and the black depth between them visible, a few old bones and dried blood among the stakes",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-28T00:30:55.302Z",
+    "raw": "_raw\\smwzo7rbf-1\\pit-spikes.png",
+    "attempt": 1,
+    "seconds": 74,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.207,
+    "touchesEdge": false,
+    "aspectMatch": 0.997,
+    "coverage": 0.856
+  }
+}

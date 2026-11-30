@@ -1,0 +1,39 @@
+{
+  "id": "ref-hat-journal",
+  "kind": "prop",
+  "file": "ref-hat-journal.webp",
+  "width": 240,
+  "height": 180,
+  "ppc": 200,
+  "footprint": [
+    1.2,
+    0.9
+  ],
+  "profile": "none",
+  "tags": [
+    "reference"
+  ],
+  "prompt": "a weathered cowboy hat lying next to an open handwritten journal and a bottle",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-27T21:11:28.304Z",
+    "raw": "_raw\\smwzh3lap-2\\sheet-ref-silver-sphere+ref-frost-axe+ref-card-game+ref-hat-journal.png",
+    "attempt": 1,
+    "seconds": 69,
+    "size": "1024x1024",
+    "sheet": 3
+  },
+  "qa": {
+    "ok": false,
+    "problems": [
+      "объект упирается в край холста — возможно, обрезан"
+    ],
+    "notes": [],
+    "rawWidth": 627,
+    "rawHeight": 627,
+    "transparentRaw": 0.365,
+    "touchesEdge": true,
+    "aspectMatch": 0.723,
+    "coverage": 0.472
+  }
+}
