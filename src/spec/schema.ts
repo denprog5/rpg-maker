@@ -163,6 +163,7 @@ export const RegionSpec = z.object({
   name: z.string(),
   rect: Rect,
   color: z.string().default("#cc4444"),
+  /** Контур виден только на слое регионов (видимость LAYER). Галочку Foundry «Скрыт» экспорт не ставит: она выключает регион. */
   hidden: z.boolean().default(false),
   /** Поведения в формате Foundry (type + system), переносятся как есть. */
   behaviors: z.array(z.record(z.string(), z.any())).default([]),

@@ -38,6 +38,23 @@ describe("экспорт Foundry", () => {
     expect((a.lights[0] as any).config.dim).toBe(9);
   });
 
+  it("скрытая зона остаётся включённой: прячется только контур", () => {
+    const spec = twoRooms((s) => {
+      s.levels[0].regions = [
+        { id: "boss", name: "Сцена", rect: [16, 3, 2, 3], hidden: true, pause: true, text: { text: "ГОСТИ!", once: true } },
+        { id: "mud", name: "Грязь", rect: [3, 3, 2, 2], movement: { walk: 2 } }
+      ];
+    });
+    const scene = exportFoundryScene(resolveMap(spec, pack), { backgrounds: { main: "bg.webp" }, buildHash: "x" });
+    const boss = scene.regions.find((r: any) => r.name === "Сцена") as any;
+    const mud = scene.regions.find((r: any) => r.name === "Грязь") as any;
+    // Галочка Foundry «Скрыт» выключает все поведения региона: её не ставит ни одна зона.
+    expect(scene.regions.every((r: any) => r.hidden === false)).toBe(true);
+    expect(boss.visibility).toBe(0);
+    expect(mud.visibility).toBe(4);
+    expect(boss.behaviors.map((b: any) => b.type)).toEqual(expect.arrayContaining(["pauseGame", "displayScrollingText"]));
+  });
+
   it.skipIf(!existsSync(foundryVendorPath()))("проходит настоящую схему Foundry 14", async () => {
     const { map } = build();
     const scene = exportFoundryScene(map, { backgrounds: { main: "assets/maps/two-rooms/bg.webp" }, buildHash: "x" });

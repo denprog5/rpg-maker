@@ -143,7 +143,9 @@ export function exportFoundryScene(map: ResolvedMap, options: ExportOptions) {
       const [x, y, w, h] = region.rect;
       regions.push({
         _id: stableId(mapId, level.id, "region", region.id),
-        name: region.name, color: region.color, hidden: region.hidden, levels: [lid],
+        // `hidden` карты — только контур: видимость LAYER (0) вместо умолчания LAYER_UNLOCKED (4). Галочка Foundry «Скрыт»
+        // выключила бы регион целиком: поведения скрытого региона в Foundry 14 не срабатывают (docs/foundry-mechanics.md).
+        name: region.name, color: region.color, hidden: false, visibility: region.hidden ? 0 : 4, levels: [lid],
         shapes: [{ type: "rectangle", x: px(x), y: px(y), width: px(w), height: px(h), rotation: 0, anchorX: 0, anchorY: 0 }],
         elevation: { bottom: null, top: null },
         behaviors: [
