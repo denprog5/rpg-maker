@@ -1,4 +1,5 @@
 // Экспорт сцены Foundry VTT 14 (схема 14.370).
+import { GRID_TYPE } from "../spec/world.ts";
 import { createHash } from "node:crypto";
 import { mergeEdges, type Pt } from "../geometry/grid.ts";
 import { secretSlide, type EdgeInfo, type ResolvedLevel, type ResolvedMap } from "../spec/resolve.ts";
@@ -7,6 +8,7 @@ import type { z } from "zod";
 type RegionSpecType = z.infer<typeof RegionSpecSchema>;
 import { dasContainers, dasTrapRegion, dasWallHidden, exportTrapActors } from "./das.ts";
 import { exportGmJournal, gameplayNotes, gameplayRegions } from "./gameplay.ts";
+import { mechanicsRegions, mechanicsSounds, mechanicsTiles, stairRegions, type TileTextures } from "./mechanics.ts";
 
 const SENSES: Record<Exclude<WallProfile, "none">, { move: number; sight: number; light: number; sound: number }> = {
   solid: { move: 20, sight: 20, light: 20, sound: 20 },
@@ -37,7 +39,12 @@ export interface ExportOptions {
   secretTextures?: Record<string, Record<string, string>>;
   /** Основной маршрут по этажам (верхние левые углы блоков w × w) для проверки проходимости в Foundry. */
   routes?: Record<string, { width: number; path: Pt[] }>;
+  /** Текстуры тайлов и крыш: этаж → id → путь относительно Data Foundry. */
+  tileTextures?: TileTextures;
 }
+
+/** _id этажа сцены: первый всегда defaultLevel0000 (его создаёт ядро), остальные — стабильные. */
+export const levelDocId = (mapId: string, level: { index: number; id: string }) => (level.index === 0 ? "defaultLevel0000" : stableId(mapId, "level", level.id));
 
 export function levelElevation(map: ResolvedMap, level: ResolvedLevel): [number, number] {
   if (level.spec.elevation) return level.spec.elevation;
@@ -52,7 +59,7 @@ export function exportFoundryScene(map: ResolvedMap, options: ExportOptions) {
   const levels = map.levels.map((level) => {
     const [bottom, top] = levelElevation(map, level);
     return {
-      _id: level.index === 0 ? "defaultLevel0000" : stableId(mapId, "level", level.id),
+      _id: levelDocId(mapId, level),
       name: level.spec.name,
       elevation: { bottom, top },
       background: { src: options.backgrounds[level.id], color: "#0c0b0a", tint: "#ffffff" },
@@ -60,17 +67,22 @@ export function exportFoundryScene(map: ResolvedMap, options: ExportOptions) {
     };
   });
   const levelIdOf = (level: ResolvedLevel) => levels[level.index]._id;
+  const levelIds = Object.fromEntries(map.levels.map((l) => [l.id, levelIdOf(l)]));
 
   const walls: Record<string, unknown>[] = [];
   const lights: Record<string, unknown>[] = [];
   const regions: Record<string, unknown>[] = [];
   const notes: Record<string, unknown>[] = [];
+  const tiles: Record<string, unknown>[] = [];
+  const sounds: Record<string, unknown>[] = [];
 
+  // Глобальная карта и сцена-иллюстрация: без стен и света, зрение фишек выключено.
+  const open = spec.scale === "overland" || spec.scale === "theater";
   for (const level of map.levels) {
     const lid = levelIdOf(level);
     const flags = { [MODULE_ID]: { managed: true, level: level.id } };
     // Капитальные стены и перегородки: склеиваем рёбра одного профиля.
-    const blocking = [...level.edges.values()].filter((e) => e.kind === "wall" && e.profile !== "none" || e.kind === "window");
+    const blocking = open ? [] : [...level.edges.values()].filter((e) => e.kind === "wall" && e.profile !== "none" || e.kind === "window");
     const segments = mergeEdges(blocking.map((e) => e.key), (key) => level.edges.get(key)!, (e: EdgeInfo) => `${e.kind}:${e.profile}`);
     for (const seg of segments) {
       const senses = SENSES[seg.g.profile as Exclude<WallProfile, "none">];
@@ -130,7 +142,7 @@ export function exportFoundryScene(map: ResolvedMap, options: ExportOptions) {
       lights.push({
         _id: stableId(mapId, level.id, "light", light.id),
         x: px(light.at[0]), y: px(light.at[1]), elevation: levelElevation(map, level)[0],
-        levels: [lid], walls: true, vision: false, rotation: 0,
+        levels: [lid], walls: true, vision: false, rotation: 0, hidden: !!light.off,
         config: {
           dim: c.dim * spec.grid.distance, bright: c.bright * spec.grid.distance, color: c.color, alpha: c.alpha,
           luminosity: c.luminosity, angle: 360,
@@ -159,12 +171,17 @@ export function exportFoundryScene(map: ResolvedMap, options: ExportOptions) {
       mapId, levelId: lid, moduleId: MODULE_ID, stableId, px,
       doorWall: (openingId: string) => stableId(mapId, level.id, "door", openingId)
     };
-    regions.push(...gameplayRegions(map, level, ids));
+    regions.push(...gameplayRegions(map, level, ids, levelIds));
+    regions.push(...mechanicsRegions(map, level, ids));
+    tiles.push(...mechanicsTiles(map, level, ids, options.tileTextures ?? {}, levelElevation(map, level)));
+    sounds.push(...mechanicsSounds(map, level, ids, levelElevation(map, level)[0]));
     // Родные зоны DAS · Loot & Trade (engine: "das"); мост оставляет их или запасные скрипты (engine: "core") по тому, включён ли DAS.
     const dasBase = { levels: [lid], elevation: { bottom: null, top: null }, visibility: 0, hidden: false, locked: false };
     regions.push(...dasContainers(level, ids, dasBase), ...level.traps.flatMap((t) => dasTrapRegion(level, t, ids, dasBase)));
     notes.push(...gameplayNotes(level, ids));
   }
+  regions.push(...stairRegions(map, { mapId, moduleId: MODULE_ID, stableId, px }, levelIds));
+  const startState = map.states.find((s) => s.initial && s.darkness !== undefined);
 
   const spawn = spec.spawn;
   const initial = spawn
@@ -183,21 +200,28 @@ export function exportFoundryScene(map: ResolvedMap, options: ExportOptions) {
     shiftY: 0,
     initial,
     initialLevel: levels[0]._id,
-    grid: { type: 1, size: cell, distance: spec.grid.distance, units: spec.grid.units, color: "#d8c7a7", alpha: 0.22, thickness: 1, style: "solidLines" },
-    tokenVision: true,
-    fog: { mode: fogMode },
+    grid: spec.scale === "overland" && spec.overland
+      ? { type: GRID_TYPE[spec.overland.layout], size: cell, distance: spec.overland.miles, units: "mi", color: "#3b2c1e", alpha: 0.18, thickness: 1, style: "solidLines" }
+      : spec.scale === "theater"
+        ? { type: 0, size: cell, distance: spec.grid.distance, units: spec.grid.units, color: "#000000", alpha: 0, thickness: 1, style: "solidLines" }
+        : { type: 1, size: cell, distance: spec.grid.distance, units: spec.grid.units, color: "#d8c7a7", alpha: 0.22, thickness: 1, style: "solidLines" },
+    tokenVision: !open,
+    fog: { mode: open ? 0 : fogMode },
     environment: {
-      darknessLevel: spec.environment.darkness,
+      darknessLevel: startState?.darkness ?? spec.environment.darkness,
       globalLight: { enabled: spec.environment.globalLight }
     },
+    weather: map.states.find((s) => s.initial && s.weather)?.weather ?? "",
     levels,
     walls,
     lights,
     regions,
     notes,
+    tiles,
+    sounds,
     flags: {
       [MODULE_ID]: {
-        mapId, version: spec.version, buildHash: options.buildHash,
+        mapId, version: spec.version, buildHash: options.buildHash, brief: 2, scale: spec.scale,
         routes: Object.entries(options.routes ?? {}).map(([level, r]) => ({
           level: levels[map.levels.find((l) => l.id === level)?.index ?? 0]._id,
           width: r.width,

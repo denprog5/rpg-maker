@@ -1,0 +1,38 @@
+{
+  "id": "ogre-cupid-statue",
+  "kind": "prop",
+  "file": "ogre-cupid-statue.webp",
+  "width": 400,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    2,
+    2
+  ],
+  "profile": "solid",
+  "collision": "ellipse",
+  "tags": [
+    "reference",
+    "ogre"
+  ],
+  "prompt": "a crude rough-hewn grey stone statue of a fat ogre posing as a cupid, seen strictly from directly overhead like a map icon: only the top of its bald round head with two pointy ears, broad rounded shoulders, a fat round back and tiny stubby stone wings spread flat on the back, both arms stretched forward holding a big wooden bow horizontally with a heart-tipped arrow pointing to the right; the face, belly and feet are NOT visible from above; a round stone base around it",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-30T20:24:09.362Z",
+    "raw": "_raw\\smx3pt2qn-1\\ogre-cupid-statue.png",
+    "attempt": 1,
+    "seconds": 76,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.429,
+    "touchesEdge": false,
+    "aspectMatch": 0.895,
+    "coverage": 0.546
+  }
+}

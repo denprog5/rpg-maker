@@ -1,0 +1,526 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# «Пещера огров-извращенцев» — логово клана огров «Сладкие Булочки»: грязевые купальни-сердечко, пиршество при свечах,
+# гардероб краденых нарядов, «комната свиданий» с клетками и будуар вожака с ложем из шкур.
+# Юмор пошлый, но без откровенных сцен. Схема утверждена владельцем 2026-11-30. Много ловушек (8 видов), три головоломки, телепорт-горка, тайники.
+id: ogre-love-cave
+name: Пещера огров-извращенцев
+version: "2"
+approval: approved
+style: dark-dungeon
+grid: { cols: 54, rows: 38, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0.7, globalLight: false, fog: individual }
+entrance: { a: [0, 30], b: [0, 33] }
+exit: { a: [54, 7], b: [54, 10] }
+spawn: [1, 30, 3, 3]
+route: { width: 3 }
+party: 5
+design: design.md
+
+gm:
+  summary: >-
+    Клан огров «Сладкие Булочки» помешан на «романтике» по-огрски: воруют наряды у путников, купаются в грязевом сердце,
+    устраивают ужины при свечах из жареных кабанов и держат пленников в «комнате свиданий», надеясь найти невест (или женихов —
+    огры не привередливы). Дорога идёт из Грота трофеев через купальни и пиршественный зал в будуар вожака Грыха Нежного и к выходу.
+    Боковые комнаты: гардероб с потайной подглядывальней, кладовая, темница с запертой камерой. Под будуаром — тайник «Приданое».
+  level: 5-й уровень отряда (подойдёт 4–6). Огры (CR 2) по 1–2 в комнате, вожак — огр-вожак с 2 ограми-телохранителями.
+  tips:
+    - Огры не злые, а влюблённые и тупые. Харизматичный персонаж может «пойти на свидание» вместо боя — Убеждение DC 14 с помехой, если от него не пахнет грязью купальни.
+    - Подсказка к «Танцу любви» — любовное письмо Грыха на столе в кладовой. Последовательность — губки, сердечко, колечко.
+    - "Рычаги темницы переключаются шагом. Ответ нацарапан на стене мелом — «дни до свадьбы»: III и I."
+    - "«Стрела амура» очаровывает (состояние «Очарован»): цель считает ближайшего огра милашкой до конца следующего хода."
+    - Горка для невест в будуаре кидает прямо в грязевое сердце купальни — удобно, чтобы убежать от вожака (или вернуться в бой грязным).
+
+states:
+  - id: alarm
+    name: Тревога
+    effects:
+      - { door: boudoir-door, set: locked }
+      - { say: "Где-то в глубине пещеры ревёт рог: огры знают о гостях.", gm: true }
+    off:
+      - { door: boudoir-door, set: closed }
+
+levels:
+  - id: main
+    name: Пещера
+    areas:
+      # Маршрут: Грот трофеев → купальни → пиршественный зал → будуар → выход
+      - { id: entry, name: Грот трофеев, kind: room, rects: [[0, 28, 9, 8], [2, 36, 5, 1]], floor: dirt, wall: cave, mood: Тревожно-смешная, read: "Сырой грот пахнет дымом, потом и дешёвыми духами. Посреди него вбит кривой столб, сплошь увешанный панталонами, корсетами и чулками — десятки трофеев трепещут на сквозняке. На стене грязью намалёвано огромное сердце со стрелой." }
+      - { id: spa, name: Грязевые купальни «Сердечко», kind: room, rects: [[13, 23, 16, 14], [15, 37, 10, 1]], floor: rock, wall: cave, mood: Липкая, combat: true, read: "Тёплый пар стелется над каменным залом. В центре булькает грязевая лужа в форме сердца, по её краям — деревянные лохани, плоский «массажный» камень и груды полотенец размером с парус. Пахнет серой и розами одновременно." }
+      - { id: feast, name: Пиршественная «Ужин при свечах», kind: room, rects: [[12, 6, 16, 13], [14, 5, 10, 1]], floor: dirt, wall: cave, mood: Сытая, combat: true, read: "Длинный стол из сдвинутых столов ломится от костей, хлеба и кувшинов. Повсюду оплывшие свечи — огры явно старались создать настроение. В углу на вертеле шкворчит целый кабан, рядом пузырится котёл с розовой похлёбкой." }
+      - { id: boudoir, name: Будуар Грыха Нежного, kind: room, rects: [[32, 2, 15, 14], [33, 1, 8, 1]], floor: dirt, wall: cave, mood: Приторная, combat: true, read: "Пещера утопает в розовом свете и лепестках. У дальней стены — исполинское ложе из брёвен и медвежьих шкур с подушками-сердцами. Валун-трюмо уставлен кувшинами духов, вокруг — зеркала. В углу каменный огр с крылышками целится из лука прямо в гостей." }
+      # Боковые комнаты
+      - { id: wardrobe, name: Гардероб краденых нарядов, kind: room, rect: [1, 18, 8, 10], floor: dirt, wall: cave, mood: Абсурдная, read: "Шкафы забиты платьями, на крюках висят корсеты всех цветов, на манекенах — свадебные наряды, растянутые до огрских размеров. На полу розовый коврик и россыпь чулок." }
+      - { id: larder, name: Кладовая «Мясо для любимых», kind: room, rect: [3, 7, 9, 9], floor: dirt, wall: cave, mood: Мясная, read: "Холодная кладовая: на крюках висят туши, вдоль стен бочки, мешки и ящики. На столе среди ножей лежит листок, исписанный огромными корявыми буквами и украшенный жирными отпечатками губ." }
+      - { id: dungeon, name: Комната свиданий, kind: room, rect: [32, 26, 10, 10], floor: rock, wall: cave, mood: Жуткая, combat: true, read: "Темница, которую огры называют «комнатой свиданий»: клетки, цепи с кандалами, на стене мелом нарисованы сердечки и палочки — «дни до свадьбы». У восточной стены три ржавых рычага и решётка запертой камеры." }
+      - { id: cell, name: Камера невесты, kind: room, rect: [42, 28, 5, 6], floor: rock, wall: cave, mood: Печальная, notes: "Запертая камера. Открывают рычаги в Комнате свиданий. Внутри — пленник (бард) в свадебном платье огрского размера", read: "Тесная камера с соломенной лежанкой. На ней, укрывшись платьем-шатром, сидит пленник с лютней и смотрит на вас как на спасителей." }
+      # Тайные комнаты
+      - { id: peep, name: Подглядывальня, kind: room, rect: [9, 21, 4, 5], floor: dirt, wall: cave, mood: Стыдная, secret: true, notes: "За восточной стеной гардероба. В стене купален — глазок", read: "Тесная ниша: табурет, приставленный к дырке в стене, огарки свечей и сундучок. Через дыру отлично видно грязевые купальни." }
+      - { id: dowry, name: Приданое, kind: room, rect: [37, 16, 7, 5], floor: dirt, wall: cave, mood: Сокровищница, secret: true, notes: "Под будуаром. Открывает головоломка «Танец любви»", read: "Тайник с «приданым»: сундук, кучи монет, свёрнутые ткани и шкатулки. На стене грязью: «ДЛЯ МАЙОЙ НИВЕСТЫ»." }
+      # Проходы
+      - { id: c-spa, name: Лаз в купальни, kind: corridor, rect: [9, 30, 4, 3], floor: dirt, wall: cave, openTo: [entry] }
+      - { id: c-feast, name: Подъём к пиршеству, kind: corridor, rect: [18, 19, 3, 4], floor: dirt, wall: cave, openTo: [spa] }
+      - { id: c-boudoir, name: Храпящий проход, kind: corridor, rect: [28, 10, 4, 3], floor: dirt, wall: cave, openTo: [feast] }
+      - { id: c-dungeon, name: Проход в темницу, kind: corridor, rect: [29, 30, 3, 3], floor: rock, wall: cave, openTo: [spa] }
+      - { id: outlet, name: Выход «Отрыжка горы», kind: corridor, rect: [47, 7, 7, 3], floor: dirt, wall: cave, openTo: [boudoir] }
+
+    openings:
+      # Маршрут
+      - { id: spa-door, a: [13, 30], b: [13, 33], kind: door, door: wood, label: Занавеска из штанов на двери купален }
+      - { id: feast-door, a: [18, 19], b: [21, 19], kind: door, door: wood }
+      - { id: boudoir-door, a: [32, 10], b: [32, 13], kind: door, door: wood-light, label: Розовая дверь будуара }
+      # Боковые
+      - { id: wardrobe-door, a: [3, 28], b: [5, 28], kind: door, door: wood }
+      - { id: larder-door, a: [12, 10], b: [12, 12], kind: door, door: wood }
+      - { id: dungeon-door, a: [32, 30], b: [32, 33], kind: door, door: portcullis }
+      - { id: cell-door, a: [42, 30], b: [42, 32], kind: door, state: locked, door: portcullis, label: Решётка камеры невесты }
+      # Тайные
+      - { id: peep-door, a: [9, 22], b: [9, 24], kind: secret, label: Шкаф без задней стенки — Подглядывальня }
+      - { id: dowry-door, a: [39, 16], b: [41, 16], kind: secret, label: Плита под ложем — Приданое }
+
+    props:
+      # ── Грот трофеев ──
+      - { id: panty-totem, asset: ogre-panty-totem, at: [3.5, 34.95], label: Столб трофеев — краденое бельё путников }
+      - { id: entry-bones, asset: fa-bones-white-arranged-a1-2x2, at: [6.6, 33.6], difficult: true }
+      - { id: entry-suitor, asset: fa-skeleton-humanoid-white-arranged-a1-1x2, at: [6.9, 28.05], rot: 90, label: "Скелет жениха, сбежавшего не до конца" }
+      - { id: entry-crate, asset: fa-crate-wood-dark-a-1x1, at: [0.1, 28.1] }
+      - { id: entry-barrel, asset: fa-barrel-wood-dark-a-1x1, at: [1.1, 28.1] }
+      - { id: entry-trap-decor, asset: fa-hunting-trap-metal-gray-a1-1x1, at: [0.1, 29.05] }
+      - { id: entry-crate-2, asset: fa-crate-wood-dark-a-1x1, at: [7.9, 35] }
+      - { id: entry-crate-3, asset: fa-crate-wood-dark-a-1x1, at: [7.9, 34], profile: low }
+      - { id: entry-sack-2, asset: fa-sack-brown-b1-1x1, at: [2.2, 35.9] }
+      - { id: entry-traps, asset: fa-hunting-trap-metal-gray-b1-2x1, at: [5.6, 28.1], label: Запасные капканы }
+      - { id: entry-barrel-2, asset: fa-barrel-wood-dark-a-1x1, at: [0.1, 34.9] }
+      - { id: entry-dress, asset: fa-dress-cloth-red-a1-1x2, at: [1.2, 33.2] }
+      - { id: entry-sack, asset: fa-sack-brown-a1-1x1, at: [1.2, 35] }
+
+      # ── Гардероб ──
+      - { id: wr-wardrobe-1, asset: fa-wardrobe-wood-dark-a1-2x1, at: [1, 18], label: Шкаф с платьями }
+      - { id: wr-wardrobe-2, asset: fa-wardrobe-wood-dark-b1-2x1, at: [3, 18], label: Шкаф с корсетами }
+      - { id: wr-wardrobe-3, asset: fa-wardrobe-wood-dark-a2-2x1, at: [5, 18], label: Шкаф с чулками }
+      - { id: wr-wardrobe-4, asset: fa-wardrobe-wood-dark-b2-2x1, at: [8, 20], rot: 90, label: Шкаф без задней стенки }
+      - { id: wr-corset-1, asset: fa-hanging-corset-cloth-pink-wood-dark-a1-1x1, at: [1.05, 20] }
+      - { id: wr-corset-2, asset: fa-hanging-corset-cloth-pink-wood-dark-a1-1x1, at: [1.05, 21] }
+      - { id: wr-corset-3, asset: fa-hanging-corset-cloth-pink-wood-dark-a1-1x1, at: [1.05, 22] }
+      - { id: wr-dress-1, asset: fa-dress-cloth-purple-a1-1x2, at: [1.1, 23.1] }
+      - { id: wr-dresser, asset: fa-covered-dresser-cloth-white-a1-3x2, at: [1, 25], rot: 90, label: Комод с фатами }
+      - { id: wr-mannequin-1, asset: fa-mannequin-torso-wood-ashen-burned-a1-1x1, at: [7.95, 26.9], label: Манекен в фате }
+      - { id: wr-mannequin-2, asset: fa-mannequin-torso-wood-ashen-burned-a2-1x1, at: [7.95, 18.1], label: Манекен в корсете }
+      - { id: wr-mirror, asset: fa-mirror-blue-metal-gold-standing-a1-broken-1x1, at: [7.95, 24.6] }
+      - { id: wr-rug, asset: fa-rug-oval-designf-pink-a1-2x3, at: [3.5, 21] }
+      - { id: wr-stool, asset: fa-stool-wood-dark-a-1x1, at: [4, 22], size: [0.8, 0.8], label: Пуф примерочной }
+      - { id: wr-chest, asset: fa-chest-wood-dark-a-1x1, at: [6.1, 26.9], label: Сундук с бантиками }
+
+      # ── Подглядывальня (тайная) ──
+      - { id: peep-stool, asset: fa-stool-wood-dark-a-1x1, at: [12.1, 23.6], size: [0.8, 0.8], label: Табурет у дырки в стене }
+      - { id: peep-chest, asset: fa-chest-wood-red-a-1x1, at: [9.1, 25.05], label: Сундучок вуайериста }
+      - { id: peep-bedroll, asset: fa-bedroll-cloth-beige-c-fur-1x2, at: [10.1, 25.05], rot: 90 }
+      - { id: peep-candles, asset: fa-candles-red-arranged-a1-1x1, at: [12.05, 21.1] }
+
+      # ── Купальни ──
+      - { id: mud-heart, asset: ogre-mud-heart-pool, at: [22, 28], label: Грязевое сердце — тёплая липкая грязь по пояс }
+      - { id: spa-tub-1, asset: fa-bath-tub-wood-dark-a-full-2x1, at: [14, 35.9], label: Лохань }
+      - { id: spa-tub-2, asset: fa-bath-tub-wood-ashen-a-full-2x1, at: [17, 35.9], label: Лохань }
+      - { id: spa-massage, asset: fa-altar-stone-slate-f-runner-red-a-2x1, at: [26.9, 34], rot: 90, label: Массажный камень }
+      - { id: spa-candles-1, asset: fa-candles-red-arranged-a1-1x1, at: [27.9, 23.1] }
+      - { id: spa-roses, asset: fa-flowers-bouquet-arrangement-n1-roses-pink-1x1, at: [27.9, 32.4], profile: none }
+      - { id: spa-stal-1, asset: fa-stalagmite-rock-earthy-a1-1x1, at: [16, 27] }
+      - { id: spa-stal-2, asset: fa-stalagmite-rock-earthy-a2-1x1, at: [24.5, 24.5] }
+      - { id: spa-stal-3, asset: fa-stalagmite-rock-earthy-a3-1x1, at: [20, 35] }
+      - { id: spa-boulder, asset: fa-rubble-pile-stone-earthy-wood-ashen-a11-2x2, at: [26.5, 26.5], profile: low, cover: half }
+      - { id: spa-barrel, asset: fa-barrel-wood-dark-wine-a1-1x1, at: [23, 35.9], label: Бочка «ароматной» воды }
+      - { id: spa-bucket, asset: fa-bucket-wood-dark-a1-1x1, at: [19.1, 36.1] }
+      - { id: spa-tub-3, asset: fa-bath-tub-wood-dark-b-full-1x1, at: [13.05, 36.02], size: [0.95, 0.95], label: Детская лохань (огрская) }
+      - { id: spa-bench-1, asset: fa-bench-wood-dark-a1-2x1, at: [22, 23.05] }
+      - { id: spa-bench-2, asset: fa-bench-wood-dark-b1-2x1, at: [27.95, 28.5], rot: 90 }
+      - { id: spa-stal-4, asset: fa-stalagmite-rock-earthy-a2-1x1, at: [17.5, 32.5] }
+      - { id: spa-sack, asset: fa-sack-brown-b1-1x1, at: [21.1, 36.05], label: Мешок полотенец }
+      - { id: spa-crate, asset: fa-crate-wood-dark-a-1x1, at: [25.9, 35.95] }
+      - { id: spa-candles-2, asset: fa-candles-red-arranged-a1-1x1, at: [13.1, 23.1] }
+      - { id: spa-towel, asset: fa-fur-pelt-bear-gray-brown-b1-4x3, at: [13.3, 26.6], label: Шкура-полотенце }
+      - { id: spa-tub-4, asset: fa-bath-tub-wood-dark-a-full-2x1, at: [27.95, 24.5], rot: 90, label: Лохань «для двоих» }
+
+      # ── Пиршественная ──
+      - { id: feast-table-1, asset: fa-table-rectangle-wood-dark-filled-b2-2x2, at: [13.6, 12.6] }
+      - { id: feast-table-2, asset: fa-table-rectangle-wood-dark-filled-b3-2x2, at: [13.6, 14.6] }
+      - { id: feast-table-3, asset: fa-table-rectangle-wood-dark-filled-b2-2x2, at: [13.6, 16.6], label: Стол «Ужин при свечах» }
+      - { id: feast-bench-w1, asset: fa-bench-wood-dark-a1-2x1, at: [12.5, 13.2], rot: 90 }
+      - { id: feast-bench-w2, asset: fa-bench-wood-dark-a2-2x1, at: [12.5, 16.2], rot: 90 }
+      - { id: feast-bench-e1, asset: fa-bench-wood-dark-b1-2x1, at: [15.7, 13.2], rot: 90 }
+      - { id: feast-bench-e2, asset: fa-bench-wood-dark-a2-2x1, at: [15.7, 16.2], rot: 90 }
+      - { id: feast-candelabra-1, asset: fa-candelabra-metal-gold-a1-1x1, at: [14.1, 13.1], size: [0.8, 0.8] }
+      - { id: feast-candelabra-2, asset: fa-candelabra-metal-gold-b1-1x1, at: [14.1, 17.1], size: [0.8, 0.8] }
+      - { id: feast-stock-2, asset: fa-storage-arrangement-a11-1x1, at: [15, 6.1] }
+      - { id: feast-stock-3, asset: fa-storage-arrangement-a12-1x1, at: [16, 6.1] }
+      - { id: feast-spit, asset: fa-campfire-spit-pig-01-a1-1x2, at: [24, 16.5], rot: 90, profile: low, label: Кабан на вертеле }
+      - { id: love-stew, asset: fa-cauldron-metal-rusty-filled-a1-1x1, at: [26.8, 16.8], label: Котёл приворотной похлёбки }
+      - { id: feast-keg-1, asset: fa-barrel-wood-dark-wine-a1-1x1, at: [26.9, 6.1] }
+      - { id: feast-keg-2, asset: fa-barrel-wood-dark-wine-a1-1x1, at: [25.9, 6.1] }
+      - { id: feast-keg-3, asset: fa-keg-metal-rusty-a1-1x1, at: [26.9, 7.1] }
+      - { id: feast-stock, asset: fa-storage-arrangement-a10-1x1, at: [22, 5.1] }
+      - { id: feast-meat-1, asset: fa-butchered-meat-beef-hung-a1-1x1, at: [12.1, 6.1] }
+      - { id: feast-meat-2, asset: fa-butchered-meat-beef-hung-a2-1x1, at: [13.1, 6.1] }
+      - { id: feast-stal-1, asset: fa-stalagmite-rock-earthy-a1-1x1, at: [24, 8.5] }
+      - { id: feast-stal-2, asset: fa-stalagmite-rock-earthy-a2-1x1, at: [22.5, 15.5] }
+      - { id: feast-crate, asset: fa-crate-wood-dark-a-1x1, at: [17, 16.5], profile: low }
+      - { id: feast-pelt, asset: fa-fur-pelt-bear-black-b2-4x3, at: [22.2, 6.3], label: Шкура у бочек }
+      - { id: feast-boar, asset: fa-campfire-spit-pig-02-a1-1x2, at: [17.5, 5.05], rot: 90, profile: low, label: Второй кабан — «на десерт» }
+      - { id: feast-bones, asset: fa-bones-white-arranged-a3-2x2, at: [25.5, 13.6], difficult: true, label: Объедки }
+
+      # ── Кладовая ──
+      - { id: larder-half-1, asset: fa-butchered-meat-beef-half-a1-1x2, at: [3.1, 7.2] }
+      - { id: larder-hung-1, asset: fa-butchered-meat-beef-hung-a3-1x1, at: [4.2, 7.1] }
+      - { id: larder-hung-2, asset: fa-butchered-meat-beef-hung-a4-1x1, at: [5.2, 7.1] }
+      - { id: larder-barrel-1, asset: fa-barrel-wood-dark-a-1x1, at: [10.9, 7.1] }
+      - { id: larder-barrel-2, asset: fa-barrel-wood-dark-a-1x1, at: [9.9, 7.1] }
+      - { id: larder-sack-1, asset: fa-sack-brown-b1-1x1, at: [3.1, 10] }
+      - { id: larder-sack-2, asset: fa-sack-brown-c1-1x1, at: [8.05, 13.85] }
+      - { id: larder-crate-1, asset: fa-crate-wood-dark-a-1x1, at: [10.9, 14.9] }
+      - { id: larder-crate-2, asset: fa-crate-wood-dark-a-1x1, at: [9.9, 14.9] }
+      - { id: larder-table, asset: fa-table-rectangle-wood-dark-filled-a1-2x1, at: [4.5, 14.9], label: Стол с солониной }
+      - { id: larder-ham, asset: fa-meat-ham-01-a1-1x1, at: [3.1, 14.9] }
+      - { id: larder-block, asset: fa-table-rectangle-wood-dark-filled-b2-2x2, at: [4.1, 12.6], label: Стол мясника }
+      - { id: love-letter, asset: fa-scroll-pile-a1-1x1, at: [4.6, 13], size: [0.7, 0.6], label: Любовное письмо Грыха }
+      - { id: larder-hung-3, asset: fa-butchered-meat-beef-hung-a1-1x1, at: [6.2, 7.1] }
+      - { id: larder-hung-4, asset: fa-butchered-meat-beef-hung-a2-1x1, at: [7.2, 7.1] }
+      - { id: larder-crate-3, asset: fa-crate-wood-dark-a-1x1, at: [10.9, 8.05] }
+      - { id: larder-crate-4, asset: fa-crate-wood-dark-a-1x1, at: [9.9, 8.05] }
+      - { id: larder-pelt, asset: fa-fur-pelt-bear-brown-b2-4x3, at: [6.5, 8.6], label: Кабанья шкура на просушке }
+      - { id: larder-wine-1, asset: fa-barrel-wood-dark-wine-a1-1x1, at: [7, 14.9] }
+      - { id: larder-wine-2, asset: fa-barrel-wood-dark-wine-a1-1x1, at: [8, 14.9] }
+
+      # ── Комната свиданий: романтический ужин в темнице ──
+      - { id: dg-table, asset: fa-table-fancy-oval-wood-dark-c1-3x2, at: [36.5, 26.1], label: Столик для свиданий }
+      - { id: dg-chair-1, asset: fa-chair-wood-dark-a-1x1, at: [36.7, 28.15], rot: 180 }
+      - { id: dg-chair-2, asset: fa-chair-wood-dark-a-1x1, at: [38.3, 28.15], rot: 180 }
+      - { id: dg-candles, asset: fa-candles-red-arranged-a1-1x1, at: [37.5, 26.5], size: [0.8, 0.8] }
+      - { id: dg-cage-1, asset: fa-cage-small-wood-dark-metal-gray-a1-1x1, at: [32.1, 26.1], label: Клетка «для застенчивых» }
+      - { id: dg-cage-2, asset: fa-cage-small-wood-dark-metal-gray-a2-1x1, at: [33.1, 26.1] }
+      - { id: dg-cage-3, asset: fa-cage-small-wood-ashen-metal-rusty-a1-1x1, at: [36, 31.5] }
+      - { id: dg-cage-4, asset: fa-cage-small-wood-ashen-metal-rusty-a2-1x1, at: [38.5, 33.5] }
+      - { id: dg-manacles-1, asset: fa-chain-metal-gray-floorhoop-manacles-a-1x1, at: [35, 26.1] }
+      - { id: dg-manacles-2, asset: fa-chain-metal-gray-floorhoop-manacles-b-1x1, at: [32.1, 34.9] }
+      - { id: dg-bones, asset: fa-bones-white-arranged-a2-2x2, at: [33, 34], difficult: true }
+      - { id: dg-crate, asset: fa-crate-wood-dark-a-1x1, at: [39, 29], profile: low }
+      - { id: dg-bucket, asset: fa-bucket-wood-dark-a1-1x1, at: [40.9, 35] }
+      - { id: lever-1, asset: fa-lever-rusty-a-1x1, at: [41, 27], profile: none, label: Рычаг I }
+      - { id: lever-2, asset: fa-lever-rusty-b-1x1, at: [41, 33], profile: none, label: Рычаг II }
+      - { id: lever-3, asset: fa-lever-rusty-c-1x1, at: [41, 34], profile: none, label: Рычаг III }
+
+      # ── Камера невесты ──
+      - { id: cell-bedroll, asset: fa-bedroll-cloth-beige-c-fur-1x2, at: [45.9, 28.2] }
+      - { id: cell-dress, asset: fa-dress-cloth-red-a3-1x2, at: [44.9, 28.2], label: Свадебное платье огрского размера }
+      - { id: cell-lute, asset: fa-lute-wood-dark-metal-gold-a-1x1, at: [45.9, 30.3] }
+      - { id: cell-chest, asset: fa-chest-wood-dark-a-1x1, at: [45.9, 32.9], label: Сундук пленника }
+      - { id: cell-bucket, asset: fa-bucket-wood-dark-a1-1x1, at: [42.2, 33] }
+      - { id: cell-crate, asset: fa-crate-wood-dark-a-1x1, at: [45.9, 31.9] }
+      - { id: cell-stool, asset: fa-stool-wood-dark-a-1x1, at: [44.9, 30.4], size: [0.8, 0.8], label: Табурет барда }
+      - { id: cell-sack, asset: fa-sack-brown-a1-1x1, at: [43.2, 33] }
+
+      # ── Будуар ──
+      - { id: love-bed, asset: ogre-love-bed, at: [37, 1.2], label: "Ложе любви Грыха — брёвна, шкуры и подушки-сердца" }
+      - { id: bed-rug, asset: fa-rug-circle-medium-designa-red-a1-3x3, at: [37.5, 4.3] }
+      - { id: bd-pelt-2, asset: fa-fur-pelt-bear-black-b1-4x3, at: [42, 5.5], label: Шкура «для гостей» }
+      - { id: bd-candles-4, asset: fa-candles-red-arranged-a1-1x1, at: [36.1, 1.1], size: [0.8, 0.8] }
+      - { id: vanity, asset: ogre-vanity, at: [41.4, 2.05], label: "Трюмо из валуна — духи, пудра, помада" }
+      - { id: cupid, asset: ogre-cupid-statue, at: [44.9, 13.9], rot: 180, label: Каменный огр-купидон с луком }
+      - { id: bd-chest, asset: fa-chest-wood-red-a-1x1, at: [35.9, 2.1], label: Сундук Грыха }
+      - { id: bd-roses-1, asset: fa-flowers-bouquet-arrangement-n1-roses-red-1x1, at: [35.9, 3.2], profile: none }
+      - { id: bd-roses-2, asset: fa-flowers-bouquet-arrangement-n1-roses-pink-1x1, at: [41.1, 4.4], profile: none }
+      - { id: bd-mirror-1, asset: fa-mirror-blue-metal-gold-standing-a1-broken-1x1, at: [45.9, 2.1] }
+      - { id: bd-mirror-2, asset: fa-mirror-blue-metal-gold-standing-a1-broken-1x1, at: [45.9, 3.4] }
+      - { id: bd-pelt, asset: fa-fur-pelt-bear-brown-b1-4x3, at: [33, 6.5] }
+      - { id: bd-candles-1, asset: fa-candelabra-metal-gold-c1-1x1, at: [32.1, 2.1] }
+      - { id: bd-candles-2, asset: fa-candles-red-arranged-a1-1x1, at: [32.1, 14.9] }
+      - { id: bd-candles-3, asset: fa-candelabra-metal-gold-a2-1x1, at: [45.9, 5.5] }
+      - { id: bd-stal-1, asset: fa-stalagmite-rock-earthy-a1-1x1, at: [36, 11] }
+      - { id: bd-stal-2, asset: fa-stalagmite-rock-earthy-a3-1x1, at: [42.5, 10.5] }
+      - { id: bd-wine, asset: fa-barrel-wood-dark-wine-a1-1x1, at: [32.1, 5.4] }
+      - { id: bd-throne, asset: fa-throne-leather-black-wood-dark-a1-1x2, at: [32.1, 3.3], profile: low, cover: threeQuarters, label: Кресло ухажёра }
+      # Плиты «Танца любви»
+      - { id: plate-lips, asset: fa-ceremorph-floor-plate-blue-circle-d1-1x1, at: [37.05, 13.05], size: [0.9, 0.9] }
+      - { id: plate-heart, asset: fa-ceremorph-floor-plate-blue-circle-d1-1x1, at: [40.05, 13.05], size: [0.9, 0.9] }
+      - { id: plate-ring, asset: fa-ceremorph-floor-plate-blue-circle-d1-1x1, at: [43.05, 13.05], size: [0.9, 0.9] }
+
+      # ── Приданое (тайное) ──
+      - { id: dowry-chest, asset: fa-chest-wood-red-a-1x1, at: [40, 19.9], label: Сундук приданого }
+      - { id: dowry-wardrobe, asset: fa-wardrobe-wood-dark-a1-2x1, at: [37, 16.05], label: Шкаф с «приданым» — платья огрского размера }
+      - { id: dowry-table, asset: fa-table-rectangle-wood-dark-filled-a1-2x1, at: [42, 16.05], label: Столик со шкатулками }
+      - { id: dowry-crate, asset: fa-crate-wood-dark-a-1x1, at: [37.1, 19.9] }
+      - { id: dowry-crate-2, asset: fa-crate-wood-dark-a-1x1, at: [42.9, 19.9] }
+      - { id: dowry-dress, asset: fa-dress-cloth-purple-a3-1x2, at: [42.95, 17.4] }
+      - { id: dowry-sack, asset: fa-sack-brown-a1-1x1, at: [37.1, 18.9] }
+      - { id: dowry-sack-2, asset: fa-sack-brown-b1-1x1, at: [38.1, 19.9] }
+      - { id: dowry-sack-3, asset: fa-sack-brown-c1-1x1, at: [41.9, 19.9] }
+
+      # ── Выход ──
+      - { id: outlet-rubble, asset: fa-rubble-pile-stone-earthy-wood-ashen-a10-3x1, at: [50.5, 9.05], size: [3, 0.9], difficult: true }
+
+    decals:
+      - { asset: decal-mud-heart, at: [3.5, 29.2], opacity: 0.9 }
+      - { asset: decal-mud-heart, at: [24.5, 33.6], rot: -20, opacity: 0.85 }
+      - { asset: decal-mud-heart, at: [19.5, 7.2], rot: 10, opacity: 0.8 }
+      - { asset: decal-mud-heart, at: [35, 31.5], rot: -10, opacity: 0.75 }
+      - { asset: decal-mud-heart, at: [42.5, 8], rot: 15, opacity: 0.8 }
+
+    scatter:
+      - { assets: [decal-cobweb], density: 1, place: corner, rotate: align, avoidRoute: false, scale: [0.9, 1.3], opacity: [0.6, 0.85], seed: 71 }
+      - { assets: [decal-debris, decal-moss, decal-puddle], density: 0.05, nearWalls: 0.7, seed: 72 }
+      - { assets: [decal-bones], density: 0.08, areas: [entry, larder, dungeon, feast], nearWalls: 0.7, seed: 73 }
+      - { assets: [decal-puddle], density: 0.06, areas: [spa], nearWalls: 0.4, seed: 80 }
+      - { assets: ["#corset", "#sock", "#dress"], density: 0.35, place: wall, layer: props, areas: [entry, wardrobe, dowry], spacing: 1.2, maxSize: 1.2, seed: 74 }
+      - { assets: ["#perfume", "#candle+holder", "#rose"], density: 0.3, place: wall, layer: props, areas: [boudoir, spa, peep], spacing: 1.3, maxSize: 1, seed: 75 }
+      - { assets: ["#meat", "#bottle", "#bread", "#sausage"], density: 0.35, place: wall, layer: props, areas: [feast, larder], spacing: 1, maxSize: 1, seed: 76 }
+      - { assets: ["#torment", "#chain"], density: 0.35, place: wall, layer: props, areas: [dungeon], spacing: 1.1, maxSize: 1, seed: 77 }
+      - { assets: ["#coin+pile", "#coin+pouch"], density: 0.5, place: wall, layer: props, areas: [dowry], spacing: 1, seed: 78 }
+      - { assets: ["#bone+pile", "#skull"], density: 0.2, place: wall, layer: props, areas: [entry, outlet, c-boudoir], spacing: 1.3, seed: 79 }
+
+    lights:
+      - { at: [4.5, 28.6], preset: torch }
+      - { at: [7, 35.5], preset: torch }
+      - { at: [5, 19], preset: lamp, color: "#ff7ab8" }
+      - { at: [11.5, 21.6], preset: candle, color: "#ff5f8f" }
+      - { at: [24, 30], preset: lamp, color: "#ff6fa8" }
+      - { at: [14, 24], preset: torch }
+      - { at: [28.3, 23.6], preset: candle }
+      - { at: [21, 36.5], preset: torch }
+      - { at: [14.6, 10], preset: candle }
+      - { at: [14.6, 14], preset: candle }
+      - { at: [24.9, 17.4], preset: brazier }
+      - { at: [26, 9], preset: torch }
+      - { at: [7.5, 11.5], preset: cold }
+      - { at: [30, 11.5], preset: torch }
+      - { at: [37, 31], preset: torch }
+      - { at: [44.5, 31], preset: candle }
+      - { at: [39, 3.5], preset: lamp, color: "#ff5fa2" }
+      - { at: [32.6, 2.6], preset: candle, color: "#ff8fb8" }
+      - { at: [46.4, 6], preset: candle, color: "#ff8fb8" }
+      - { at: [39, 9], preset: lamp, color: "#ff6fa8" }
+      - { at: [32.6, 15.4], preset: candle }
+      - { at: [40.5, 18.5], preset: lamp }
+      - { at: [51, 8.5], preset: torch }
+
+    regions:
+      - { id: welcome, name: "«Добро пожаловать, сладенькие»", rect: [1, 30, 2, 3], hidden: true, text: { text: "ДОБРО ПОЖАЛОВАТЬ, СЛАДЕНЬКИЕ ♥", color: "#ff7ab8", once: true } }
+      - { id: mud, name: Грязевое сердце, rect: [22, 28, 4, 4], movement: { walk: 2, swim: 1 }, text: { text: "Чвяк…", color: "#b88a6a" } }
+      - { id: larder-cold, name: Холод кладовой, rect: [3, 7, 9, 9], hidden: true, darkness: 0.85 }
+      - { id: dungeon-dark, name: Мрак темницы, rect: [32, 26, 10, 10], hidden: true, darkness: 0.8 }
+      - { id: boss, name: "«Ну наконец-то, гости!»", rect: [32, 10, 2, 3], hidden: true, pause: true, text: { text: "«НУ НАКОНЕЦ-ТО, ГОСТИ!» ♥", color: "#ff5fa2", once: true } }
+
+    # ── Версия 2: только данные, фон тот же. Переходы кампании, слоты для мастера, механизм и опасная зона. ──
+    portals:
+      - { id: mouth, name: Вход в пещеру, kind: cave, enter: [0, 30, 1, 3], arrive: [1, 30, 3, 3], facing: e }
+      - { id: outlet, name: Выход «Отрыжка горы», kind: cave, enter: [53, 7, 1, 3], arrive: [49, 7, 3, 3], facing: w }
+
+    slots:
+      - { id: trophy-guard, kind: encounter, area: entry, threat: easy, count: 1, tactics: hold, hint: "огр-привратник любуется трофеями" }
+      - { id: spa-bathers, kind: encounter, area: spa, threat: medium, count: [1, 2], tactics: parley, hint: "огры в грязи, расслаблены и разговорчивы" }
+      - { id: feast-cooks, kind: encounter, area: feast, threat: medium, count: 2, tactics: swarm, hint: "повара пиршества, швыряются костями" }
+      - id: grykh
+        kind: encounter
+        mode: hint
+        area: boudoir
+        threat: hard
+        role: boss
+        hint: "Грых Нежный и два телохранителя"
+        signature:
+          concept: "Влюблённый вожак огров, мнит себя поэтом"
+          base: ogre
+          look: "Огр в розовом жилете из сшитых панталон, на шее ключ от Приданого"
+          traits: ["читает стихи вместо атаки, если ему польстить", "в ярости рвёт подушки-сердца — летит пух"]
+          arena: ["горка для невест (bride-slide)", "стрела амура (cupid-arrow)", "плиты «Танца любви»"]
+      - { id: dungeon-keeper, kind: encounter, area: dungeon, threat: easy, count: 1, tactics: hold, hint: "огр-тюремщик со связкой ложных ключей" }
+      - { id: bard, kind: inhabitant, area: cell, role: prisoner, posture: captive, fixed: { name: "Бард Фифи" }, hint: "бард в свадебном платье, мечтает о песне про спасителей" }
+      - { id: peep-rest, kind: rest, area: peep, safety: risky }
+      - { id: gate-in, kind: entry, rect: [0, 30, 2, 3], wave: 1 }
+      - { id: gate-out, kind: entry, rect: [52, 7, 2, 3], wave: 2 }
+
+    mechanisms:
+      - id: stew
+        name: Котёл приворотной похлёбки
+        kind: breakable
+        prop: love-stew
+        states: [simmering, spilled]
+        initial: simmering
+        cycle: false
+        check: { skill: ath, severity: easy }
+        effects:
+          spilled:
+            - { hazard: stew-slick, set: "on" }
+            - { say: "Котёл с грохотом опрокидывается — розовая похлёбка заливает пол, и огры начинают подозрительно нежно смотреть друг на друга." }
+
+    hazards:
+      - { id: stew-slick, name: Разлитая похлёбка, preset: mud, rect: [24, 15, 4, 3], severity: setback, active: false, text: "Липко и пахнет любовью" }
+
+    puzzles:
+      - id: love-dance
+        name: Танец любви
+        kind: sequence
+        plates:
+          - { id: lips, rect: [37, 13, 1, 1], label: "губки" }
+          - { id: heart, rect: [40, 13, 1, 1], label: "сердечко" }
+          - { id: ring, rect: [43, 13, 1, 1], label: "колечко" }
+        order: [lips, heart, ring]
+        opens: [dowry-door]
+        hint: >-
+          На трёх плитах у южной стены будуара грубо выбиты губы, сердце и кольцо. Любовное письмо Грыха в кладовой:
+          «Дарагая! Сначала чмок, потом сердечко маё тваё, потом колечко — и всё приданое тваё».
+        solution: "Встать на плиты по очереди: губки (запад), сердечко (центр), колечко (восток). Ошибка сбрасывает танец."
+        success: "Где-то внизу щёлкает, и плита у южной стены будуара с хлюпаньем уходит в пол: открылось Приданое."
+
+      - id: wedding-days
+        name: Дни до свадьбы
+        kind: levers
+        plates:
+          - { id: l1, rect: [41, 27, 1, 1], label: "I" }
+          - { id: l2, rect: [41, 33, 1, 1], label: "II" }
+          - { id: l3, rect: [41, 34, 1, 1], label: "III" }
+        target: [l1, l3]
+        opens: [cell-door]
+        hint: >-
+          На стене темницы мелом нарисованы сердечки и палочки: «ДНЕЙ ДА СВАДЬБЫ: IIII» — две палочки зачёркнуты так, что
+          видны только «III» и «I». У решётки три рычага: I, II и III. Шаг на рычаг переключает его.
+        solution: Опустить рычаги I и III (вместе «четыре дня»), рычаг II оставить поднятым.
+        success: "Решётка камеры со скрежетом ползёт вверх. Пленник в платье-шатре всхлипывает: «Вы не огры! Слава богам!»"
+
+      - id: peep-search
+        name: Шкаф без задней стенки
+        kind: search
+        opens: [peep-door]
+        dc: 13
+        skill: inv
+        note: [7.5, 23]
+        zone: [6, 20, 3, 5]
+        success: Задней стенки у шкафа нет — за платьями тянет сквозняком и чем-то стыдным. Там проход.
+        solution: Расследование DC 13 у восточного шкафа гардероба. За платьями — проход в Подглядывальню.
+
+    traps:
+      - id: bride-net
+        name: Ловчая сеть для невест
+        preset: net
+        rect: [5, 31, 1, 1]
+        detect: 12
+        clue: Под потолком висят розовые ленточки, привязанные к натянутой верёвке.
+        text: Сверху падает сеть, сплетённая из чулок и бельевой верёвки. Где-то вдали радостно гогочут огры.
+
+      - id: corset-pin
+        name: Шпилька из корсета
+        preset: dart
+        rect: [5, 25, 1, 1]
+        source: wr-mannequin-1
+        detect: 14
+        clue: Под ногой у манекена в фате натянута почти невидимая нитка.
+        text: Манекен вздрагивает, и из фаты вылетает длинная отравленная шпилька.
+
+      - id: love-bubbles
+        name: Пузыри любви
+        preset: gas
+        rect: [19, 26, 1, 1]
+        detect: 13
+        damage: 2d6 poison
+        clue: Камень здесь в мелких дырочках, из них сочится розоватый пар с запахом прокисших роз.
+        text: Из пола с бульканьем вырывается облако приторного розового газа — от его запаха выворачивает.
+
+      - id: grease-flare
+        name: Вспышка жира
+        preset: flame
+        rect: [24, 13, 1, 1]
+        source: feast-spit
+        detect: 13
+        clue: Пол перед вертелом залит жиром, на нём следы ожогов.
+        text: Капля жира падает в угли — из-под вертела вырывается струя пламени.
+
+      - id: salt-pit
+        name: Засолочная яма
+        preset: pit
+        rect: [9, 11, 1, 1]
+        detect: 12
+        damage: 2d6 piercing
+        clue: Земля у входа в кладовую неестественно ровная, а сквозь неё пахнет рассолом.
+        text: Пол проваливается — вы падаете в засолочную яму с обломками костей.
+
+      - id: snore-rocks
+        name: Храп вожака
+        preset: rocks
+        rect: [29, 11, 1, 1]
+        detect: 14
+        damage: 3d10 bludgeoning
+        clue: Потолок здесь в свежих трещинах, а из-за двери будуара доносится громовой храп.
+        text: Особенно мощный всхрап из будуара сотрясает потолок — сверху сыплются камни.
+
+      - id: bear-trap
+        name: Капкан «Попался, милый»
+        rect: [33, 31, 1, 1]
+        save: { ability: dex, dc: 13 }
+        damage: 2d6 piercing
+        half: false
+        status: [restrained]
+        detect: 13
+        disarmDc: 13
+        clue: Из соломы у входа торчит край железной челюсти, обмотанной розовой ленточкой.
+        text: "Железные челюсти капкана смыкаются на ноге. К капкану привязана записка «ТЫ МОЙ»."
+
+      - id: cupid-arrow
+        name: Стрела амура
+        preset: arrow
+        rect: [38, 6, 1, 1]
+        source: cupid
+        detect: 15
+        status: [charmed]
+        clue: Каменный купидон в углу смотрит прямо сюда, а на тетиве его лука блестит настоящая стрела с наконечником-сердечком.
+        text: Каменный купидон щёлкает тетивой. Стрела-сердечко впивается в плечо — и ближайший огр внезапно кажется вам довольно милым.
+
+      - id: ogre-burp
+        name: Отрыжка горы
+        preset: gust
+        rect: [50, 8, 1, 1]
+        source: [53.5, 8.5]
+        detect: 12
+        clue: Из трещины в конце прохода тянет тёплым ветром с запахом тухлой капусты.
+        text: Гора громко рыгает — порыв вонючего ветра отбрасывает вас назад.
+
+    teleports:
+      - id: bride-slide
+        name: Горка для невест — в грязевое сердце
+        from: [33, 13, 2, 2]
+        to: [23, 29, 2, 2]
+
+    loot:
+      - id: dowry
+        name: Сундук приданого
+        at: [40.5, 20.4]
+        prop: dowry-chest
+        items:
+          - "Перчатки силы огра (Gauntlets of Ogre Power) — Сила 19, необычные, требуют настройки"
+          - "Любовное зелье (Philter of Love) — необычное"
+          - 2 зелья большого лечения
+          - 250 зм монетами вперемешку с пуговицами
+          - "Фата из рыболовной сети — ничего не делает, но очень гордится собой"
+        lock: "Заперт, Сл 15. Ключ — на шее у Грыха Нежного"
+
+      - id: grykh-chest
+        name: Сундук Грыха
+        at: [36.4, 2.6]
+        prop: bd-chest
+        items:
+          - "Зелье силы холмового великана"
+          - "Розовые пушистые кандалы — работают как обычные, Сл 20 чтобы выбраться (мех очень прочный)"
+          - 120 зм
+          - "Стихи Грыха «Ода тваим ушам» — бард заплатит 25 зм, чтобы никогда их больше не видеть"
+
+      - id: peep-stash
+        name: Сундучок вуайериста
+        at: [9.6, 25.4]
+        prop: peep-chest
+        items:
+          - "Очки ночного зрения (Goggles of Night) — необычные"
+          - 60 зм
+          - "Пачка любовных писем огров — шантаж или хорошее чтиво"
+
+      - id: cell-chest
+        name: Сундук пленника
+        at: [46.4, 33.4]
+        prop: cell-chest
+        items:
+          - "Эльфийский плащ (Cloak of Elvenkind) — необычный, требует настройки. Пленник отдаст его в благодарность"
+          - 40 зм
+        notes: Пленник — бард Фифи. Если его освободить, он сочинит про отряд песню (вдохновение барда 1 раз).

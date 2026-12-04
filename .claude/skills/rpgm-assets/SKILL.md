@@ -30,6 +30,8 @@ description: Ассеты для карт rpg-maker — импорт готов�
 
 Ошибку угадывания исправь в JSON ассета (`profile`, `footprint`, `collision`, `tags`).
 
+**Жанровый пак** делай наследником, а не копией: `extends: dark-dungeon` в новом `pack.yaml` и только отличия — материалы, стены, свет, двери, `aliases`, `grade`, `style`. Ассеты и записи `generate` родителя видны наследнику. Пример — `library/iron-works` («Стимпанк: литейная», всё из FA). Проверка: `rpgm asset list --style <пак> --source missing` — недостающих быть не должно; затем `rpgm gen dungeon --style <пак> --furnish` и взгляд на фон.
+
 ## Сгенерировать недостающее
 
 1. Допиши позицию в `generate` пака:

@@ -1,0 +1,36 @@
+{
+  "id": "decal-mud-heart",
+  "kind": "decal",
+  "file": "decal-mud-heart.webp",
+  "width": 400,
+  "height": 400,
+  "ppc": 200,
+  "footprint": [
+    2,
+    2
+  ],
+  "tags": [
+    "reference",
+    "ogre"
+  ],
+  "prompt": "a big crude heart shape smeared on the floor with red ochre paint and brown mud, messy fingerprints and drips, pierced by a crudely painted arrow",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-30T20:22:00.846Z",
+    "raw": "_raw\\smx3pncum-2\\decal-mud-heart.png",
+    "attempt": 1,
+    "seconds": 71,
+    "size": "1024x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1254,
+    "rawHeight": 1254,
+    "transparentRaw": 0.693,
+    "touchesEdge": false,
+    "aspectMatch": 0.939,
+    "coverage": 0.344
+  }
+}

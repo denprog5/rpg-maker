@@ -30,13 +30,26 @@ export function writeMacro(root: string): string {
   return file;
 }
 
+/** Макрос «Расставить по слотам»: окно моста 2.1 для ГМа-человека (фишки существ на слоты жителей и встреч сцены). */
+export function writeSlotsMacro(root: string): string {
+  const macro = `// rpg-maker: расставить фишки по слотам текущей сцены. Макрос типа «Скрипт», нужен модуль rpg-maker-bridge 2.1+.
+const api = game.modules.get("rpg-maker-bridge")?.api;
+if (!api?.openSlotsDialog) ui.notifications.warn("rpg-maker: нужен модуль rpg-maker-bridge 2.1 или новее");
+else await api.openSlotsDialog();
+`;
+  const file = join(root, "out", "rpg-maker-slots-macro.js");
+  mkdirSync(join(root, "out"), { recursive: true });
+  writeFileSync(file, macro);
+  return file;
+}
+
 export function installModule(root: string, options: { host?: string; remote?: string; dryRun?: boolean }): number {
   const cfg = deployConfig(root, options);
   const target = `${cfg.remoteData}/modules/${MODULE_ID}`;
   const ssh = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15"];
   const steps: [string, string[]][] = [
     ["ssh", [...ssh, cfg.host, `mkdir -p '${target}'`]],
-    ["scp", [...ssh, "-q", "-r", "module.json", "scripts", "styles", `${cfg.host}:${target}/`]],
+    ["scp", [...ssh, "-q", "-r", "module.json", "scripts", "styles", "lang", `${cfg.host}:${target}/`]],
     ["ssh", [...ssh, cfg.host, `ls -la '${target}' '${target}/scripts'`]]
   ];
   for (const [cmd, args] of steps) {

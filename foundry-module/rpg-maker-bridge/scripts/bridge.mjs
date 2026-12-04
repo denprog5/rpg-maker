@@ -1,11 +1,14 @@
 // rpg-maker-bridge: импорт и обновление карт rpg-maker из Data/assets/maps/<id>/.
 // Сборка кладёт туда manifest.json, scene.json и фон; мост создаёт сцену или обновляет её на месте
 // по стабильным _id. Документы без флага managed (токены, заметки, свои стены ГМа) не трогаются.
-// Этот же файл без `export` работает как макрос (см. `rpgm module macro`).
+// Обновление не стирает игру: состояние (механизмы, головоломки, ловушки) живёт во флаге сцены game, а модуль
+// после импорта заново применяет его к свежим регионам (хук rpgMakerBridge.imported). Сброс — только по просьбе.
+// Этот же файл без `export` работает как макрос (см. `rpgm module macro`): без модуля автоматики нет.
 
 const MODULE_ID = "rpg-maker-bridge";
 const MAPS_ROOT = "assets/maps";
-const EMBEDDED = [["Level", "levels"], ["Wall", "walls"], ["AmbientLight", "lights"], ["Region", "regions"], ["Note", "notes"]];
+const EMBEDDED = [["Level", "levels"], ["Wall", "walls"], ["AmbientLight", "lights"], ["Region", "regions"], ["Note", "notes"], ["Tile", "tiles"], ["AmbientSound", "sounds"]];
+const BRIDGE_TYPE = `${MODULE_ID}.`;
 
 /** Флаг моста без getFlag: в режиме макроса модуль не активен, и getFlag с его scope бросает ошибку. */
 function flag(doc, key) {
@@ -48,6 +51,7 @@ export async function listMaps() {
       // Открыто лежат только фоны и краткий manifest.json. Сцена и журнал ГМа — в папке gm-<случайное имя>,
       // её видит только тот, у кого есть файловый браузер. Старые сборки держали всё рядом с фонами.
       let manifest = await fetchJson(`${dir}/manifest.json`).catch(() => null);
+      if (manifest?.campaign) continue;
       let base = dir;
       if (!manifest?.scene) {
         const sub = (await filePicker().browse("data", dir)).dirs ?? [];
@@ -69,6 +73,23 @@ export async function listMaps() {
     }
   }
   return maps.sort((a, b) => String(a.manifest.name).localeCompare(String(b.manifest.name)));
+}
+
+/** Кампании в Data/assets/maps/campaign--<id>/: открытая сводка рядом с manifest.json. */
+export async function listCampaigns() {
+  let dirs = [];
+  try {
+    dirs = (await filePicker().browse("data", MAPS_ROOT)).dirs ?? [];
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const dir of dirs.filter((d) => /\/campaign--[a-z0-9-]+$/.test(d))) {
+    const manifest = await fetchJson(`${dir}/manifest.json`).catch(() => null);
+    const brief = manifest?.campaign ? await fetchJson(`${dir}/${manifest.brief ?? "campaign-brief.json"}`).catch(() => null) : null;
+    if (brief) out.push({ dir, manifest, brief });
+  }
+  return out;
 }
 
 const DAS = "darsh-loot";
@@ -174,20 +195,33 @@ async function importTraps(dir, manifest) {
   return actors.length;
 }
 
-/** Сброс состояния головоломок и запасных ловушек (флаги сцены rpgm-*): после импорта всё снова работает с нуля. */
-async function resetState(scene) {
+/**
+ * Сброс игры по просьбе ГМа: состояние механизмов, головоломок и ловушек (флаг game) и старые флаги rpgm-* версии 1.
+ * Обычное обновление карты его не вызывает.
+ */
+export async function resetState(scene) {
   const keys = Object.keys(scene.flags?.world ?? {}).filter((k) => k.startsWith("rpgm-"));
   for (const key of keys) await scene.unsetFlag("world", key);
+  if (scene.flags?.[MODULE_ID]?.game) await scene.unsetFlag(MODULE_ID, "game");
   return keys.length;
 }
 
-/** Регионы под включённый DAS (engine: "das") или запасные скрипты ядра (engine: "core"); общие — без пометки. */
-function forEngine(regions) {
-  const engine = dasActive() ? "das" : "core";
-  return regions.filter((r) => {
-    const e = r.flags?.[MODULE_ID]?.engine;
+const bridgeActive = () => !!game.modules?.get?.(MODULE_ID)?.active;
+
+/**
+ * Регионы и поведения под движок мира: DAS включён — его зоны (engine: "das"), выключен — поведения моста ("core");
+ * общие — без пометки. Без модуля (макрос) Foundry не знает типов rpg-maker-bridge.*: такие поведения отбрасываются.
+ */
+export function forEngine(regions, { das = dasActive(), bridge = bridgeActive() } = {}) {
+  const engine = das ? "das" : "core";
+  const fits = (doc) => {
+    const e = doc.flags?.[MODULE_ID]?.engine;
     return !e || e === engine;
-  });
+  };
+  return regions.filter(fits).map((r) => ({
+    ...r,
+    behaviors: (r.behaviors ?? []).filter((b) => fits(b) && (bridge || !String(b.type ?? "").startsWith(BRIDGE_TYPE)))
+  }));
 }
 
 async function syncEmbedded(scene, type, docs) {
@@ -245,14 +279,49 @@ export async function importJournal(dir, manifest) {
   return existing;
 }
 
-export async function importMap(dir, manifest) {
-  const data = await fetchJson(`${dir}/${manifest.scene}`);
-  data.regions = forEngine(data.regions ?? []);
+/** Журнал ГМа в мире: «world» — как в v1, «none» — без журнала (тайное только в сводке, ИИ-мастер ведёт сам). */
+function journalMode() {
   try {
-    await importJournal(dir, manifest);
-  } catch (error) {
-    console.warn(`${MODULE_ID} | журнал ГМа не загружен`, error);
-    ui.notifications.warn(`rpg-maker: журнал ГМа не загружен — ${error.message}`);
+    return game.settings.get(MODULE_ID, "journal") ?? "world";
+  } catch {
+    return "world";
+  }
+}
+
+/**
+ * Чем в этом мире работают части карты. loot и traps — das (Dungeon Alchemist Secrets) или core (сам мост);
+ * fx — sequencer или none. Поля das/sequencer/bridge/module оставлены для совместимости со сценами 1.x.
+ */
+export function enginesOf(bridge = bridgeActive()) {
+  const das = dasActive();
+  const sequencer = !!game.modules?.get?.("sequencer")?.active;
+  return {
+    loot: das ? "das" : "core", traps: bridge ? "core" : das ? "das" : "none", fx: sequencer ? "sequencer" : "none",
+    das, sequencer, bridge, module: game.modules?.get?.(MODULE_ID)?.version ?? null
+  };
+}
+
+export async function importMap(dir, manifest, { reset = false } = {}) {
+  const data = await fetchJson(`${dir}/${manifest.scene}`);
+  const bridge = bridgeActive();
+  const before = (data.regions ?? []).reduce((n, r) => n + (r.behaviors ?? []).length, 0);
+  data.regions = forEngine(data.regions ?? [], { bridge });
+  const dropped = before - data.regions.reduce((n, r) => n + r.behaviors.length, 0);
+  if (!bridge && dropped && (data.regions ?? []).length) {
+    ui.notifications.warn(`rpg-maker: модуль-мост не включён — ловушки, механизмы и переходы карты не работают (${dropped} поведений отброшено). Включите модуль rpg-maker bridge.`);
+  }
+  data.flags ??= {};
+  data.flags[MODULE_ID] = { ...(data.flags[MODULE_ID] ?? {}), engines: enginesOf(bridge) };
+  const withJournal = manifest.journal && journalMode() !== "none";
+  // Без журнала булавкам не на что ссылаться: они не создаются.
+  if (!withJournal) data.notes = [];
+  if (withJournal) {
+    try {
+      await importJournal(dir, manifest);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | журнал ГМа не загружен`, error);
+      ui.notifications.warn(`rpg-maker: журнал ГМа не загружен — ${error.message}`);
+    }
   }
   try {
     await importTraps(dir, manifest);
@@ -266,18 +335,21 @@ export async function importMap(dir, manifest) {
     const scene = await Scene.implementation.create({ ...data, regions: [] }, { keepEmbeddedIds: true });
     if (data.regions.length) await syncRegions(scene, data.regions);
     ui.notifications.info(`rpg-maker: сцена «${scene.name}» создана`);
+    globalThis.Hooks?.callAll?.("rpgMakerBridge.imported", { scene, created: true, dir, manifest });
     return { scene, created: true };
   }
-  await resetState(existing);
-  // Имя, активность, навигацию и стартовый вид ГМ мог поменять сам; _stats ведёт сервер.
-  const { levels, walls, lights, regions, notes, name, active, navigation, initial, _stats, ...base } = data;
-  void levels; void walls; void lights; void regions; void notes; void name; void active; void navigation; void initial; void _stats;
+  if (reset) await resetState(existing);
+  // Имя, активность, навигацию и стартовый вид ГМ мог поменять сам; _stats ведёт сервер. Состояние игры (флаг game)
+  // в сборке не приходит и сохраняется: флаги сливаются, а не заменяются.
+  const { levels, walls, lights, regions, notes, tiles, sounds, name, active, navigation, initial, _stats, ...base } = data;
+  void levels; void walls; void lights; void regions; void notes; void tiles; void sounds; void name; void active; void navigation; void initial; void _stats;
   await existing.update(base);
   const counts = {};
   for (const [type, key] of EMBEDDED) counts[type] = await syncEmbedded(existing, type, data[key] ?? []);
   await refreshThumbnail(existing);
   const total = (k) => Object.values(counts).reduce((s, c) => s + c[k], 0);
-  ui.notifications.info(`rpg-maker: «${existing.name}» обновлена — создано ${total("created")}, изменено ${total("updated")}, удалено ${total("removed")}`);
+  ui.notifications.info(`rpg-maker: «${existing.name}» обновлена${reset ? " и сброшена" : ""} — создано ${total("created")}, изменено ${total("updated")}, удалено ${total("removed")}`);
+  globalThis.Hooks?.callAll?.("rpgMakerBridge.imported", { scene: existing, created: false, reset, dir, manifest });
   return { scene: existing, created: false, counts };
 }
 
@@ -327,6 +399,7 @@ export function checkRoute(scene = canvas?.scene) {
 export async function openMapBrowser() {
   if (!game.user.isGM) return ui.notifications.warn("rpg-maker: импорт доступен только ГМу");
   const maps = await listMaps();
+  const campaigns = await listCampaigns();
   const rows = maps.map((m, i) => {
     const v = m.manifest;
     const state = !m.scene ? "новая" : flag(m.scene, "buildHash") === v.buildHash ? "актуальна" : "есть обновление";
@@ -337,9 +410,13 @@ export async function openMapBrowser() {
     </tr>`;
   }).join("");
   const content = maps.length
-    ? `<p>Сборки из <code>Data/${MAPS_ROOT}/</code>. Обновление заново взводит ловушки и прячет тайники; токены, заметки, двери и лут в контейнерах остаются.</p>
-       <p><small>${dasActive() ? "Ловушки, контейнеры и поиск — родные зоны DAS · Loot & Trade." : "DAS · Loot & Trade выключен: ловушки и поиск работают на скриптах регионов."}</small></p>
-       <table class="rpgm-maps"><thead><tr><th></th><th>Карта</th><th>В мире</th></tr></thead><tbody>${rows}</tbody></table>`
+    ? `<p>Сборки из <code>Data/${MAPS_ROOT}/</code>. Обновление сохраняет игру: рычаги, решённые головоломки, сработавшие ловушки, двери, токены и лут остаются.</p>
+       <p><small>${dasActive() ? "Ловушки, контейнеры и поиск — родные зоны DAS · Loot & Trade." : "DAS · Loot & Trade выключен: ловушки и поиск работают на поведениях моста."}${bridgeActive() ? "" : " Модуль-мост не включён: импорт без автоматики."}</small></p>
+       <table class="rpgm-maps"><thead><tr><th></th><th>Карта</th><th>В мире</th></tr></thead><tbody>${rows}</tbody></table>
+       <label class="rpgm-reset"><input type="checkbox" name="reset"> Сбросить игру на карте: взвести ловушки, вернуть рычаги и тайники</label>
+       ${campaigns.length ? `<h3>Кампании</h3><table class="rpgm-maps"><tbody>${campaigns.map((c, i) => `<tr>
+         <td><input type="radio" name="campaign" value="${i}" ${i === 0 ? "checked" : ""}></td>
+         <td><strong>${escapeHtml(c.brief.name)}</strong><br><small>${escapeHtml(c.brief.campaign)} · v${escapeHtml(c.brief.version)} · карт ${(c.brief.maps ?? []).length}, переходов ${(c.brief.links ?? []).length}</small></td></tr>`).join("")}</tbody></table>` : ""}`
     : `<p>В <code>Data/${MAPS_ROOT}/</code> нет сборок rpg-maker. Загрузите карту командой <code>rpgm deploy &lt;карта&gt;</code>.</p>`;
   const DialogV2 = foundry.applications.api.DialogV2;
   const choice = await DialogV2.wait({
@@ -348,7 +425,9 @@ export async function openMapBrowser() {
     content,
     buttons: [
       { action: "import", label: "Импортировать / обновить", icon: "fa-solid fa-file-import", default: true, disabled: !maps.length,
-        callback: (event, button) => Number(button.form.elements.map?.value ?? -1) },
+        callback: (event, button) => ({ index: Number(button.form.elements.map?.value ?? -1), reset: !!button.form.elements.reset?.checked }) },
+      ...(campaigns.length && bridgeActive() ? [{ action: "campaign", label: "Кампания: импортировать и связать", icon: "fa-solid fa-diagram-project",
+        callback: (event, button) => ({ campaign: Number(button.form.elements.campaign?.value ?? 0), reset: !!button.form.elements.reset?.checked }) }] : []),
       { action: "check", label: "Проверить маршрут на текущей сцене", icon: "fa-solid fa-route", callback: () => "check" },
       { action: "close", label: "Закрыть" }
     ],
@@ -366,10 +445,21 @@ export async function openMapBrowser() {
     }
     return;
   }
-  if (typeof choice === "number" && maps[choice]) {
-    const { dir, manifest } = maps[choice];
+  if (choice && typeof choice === "object" && choice.campaign !== undefined && campaigns[choice.campaign]) {
     try {
-      const { scene } = await importMap(dir, manifest);
+      const api = game.modules.get(MODULE_ID)?.api;
+      const r = await api.importCampaign(campaigns[choice.campaign].brief.campaign, { reset: choice.reset });
+      ui.notifications.info(`rpg-maker: кампания — карт ${r.imported}, связано переходов ${r.linked}${r.missing.length ? `, не хватает: ${r.missing.slice(0, 3).join(", ")}` : ""}`);
+    } catch (error) {
+      console.error(`${MODULE_ID} | кампания`, error);
+      ui.notifications.error(`rpg-maker: кампания не импортирована — ${error.message}`);
+    }
+    return;
+  }
+  if (choice && typeof choice === "object" && maps[choice.index]) {
+    const { dir, manifest } = maps[choice.index];
+    try {
+      const { scene } = await importMap(dir, manifest, { reset: choice.reset });
       scene.sheet?.render?.(false);
     } catch (error) {
       console.error(`${MODULE_ID} | импорт`, error);

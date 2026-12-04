@@ -20,7 +20,7 @@ class FakeScene {
   calls: string[] = [];
   constructor(data: any) {
     this.data = data;
-    for (const [type, key] of [["Level", "levels"], ["Wall", "walls"], ["AmbientLight", "lights"], ["Region", "regions"], ["Note", "notes"]]) {
+    for (const [type, key] of [["Level", "levels"], ["Wall", "walls"], ["AmbientLight", "lights"], ["Region", "regions"], ["Note", "notes"], ["Tile", "tiles"], ["AmbientSound", "sounds"]]) {
       this.embedded[type] = new FakeCollection((data[key] ?? []).map((d: any) => [d._id, doc(d)]));
     }
   }
@@ -29,7 +29,13 @@ class FakeScene {
   getFlag(s: string, k: string) { return this.data.flags?.[s]?.[k]; }
   async unsetFlag(s: string, k: string) { this.calls.push(`unset:${k}`); delete this.data.flags?.[s]?.[k]; }
   getEmbeddedCollection(type: string) { return this.embedded[type]; }
-  async update(changes: any) { this.calls.push(`update:${Object.keys(changes).sort().join(",")}`); Object.assign(this.data, changes); }
+  async update(changes: any) {
+    this.calls.push(`update:${Object.keys(changes).sort().join(",")}`);
+    // Как в Foundry: флаги сливаются по областям, а не заменяются.
+    const { flags, ...rest } = changes;
+    Object.assign(this.data, rest);
+    for (const [scope, value] of Object.entries(flags ?? {})) this.data.flags[scope] = { ...(this.data.flags[scope] ?? {}), ...(value as object) };
+  }
   async deleteEmbeddedDocuments(type: string, ids: string[]) { this.calls.push(`delete:${type}:${ids.length}`); ids.forEach((id) => this.embedded[type].delete(id)); }
   async updateEmbeddedDocuments(type: string, docs: any[], op: any) {
     this.calls.push(`update:${type}:${docs.length}:${op.recursive}`);
@@ -98,7 +104,7 @@ describe("модуль-мост", () => {
     expect(existing.calls).toContain("delete:Wall:1");
   });
 
-  it("регионы под DAS пересоздаются, склад контейнера и лут сохраняются, состояние сбрасывается", async () => {
+  it("регионы под DAS пересоздаются, склад контейнера и лут сохраняются, игра сохраняется, а сброс — только по просьбе", async () => {
     const g = globalThis as any;
     g.game.modules = new Map([["darsh-loot", { active: true }]]);
     const region = (id: string, engine: string | undefined, behaviors: any[] = []) =>
@@ -119,6 +125,9 @@ describe("модуль-мост", () => {
     const regions = existing.embedded.Region;
     expect([...regions.keys()].sort()).toEqual(["chest00000000000", "dasTrap000000000", "handMade00000000", "plate00000000000"]);
     expect(regions.get("chest00000000000")!.data.behaviors[0].system).toEqual({ label: "Сундук", actor: "Actor.store", rolled: true });
+    // Обновление карты не стирает игру: флаги состояния на месте.
+    expect(existing.calls.filter((c) => c.startsWith("unset:"))).toEqual([]);
+    await importMap("assets/maps/m1", { id: "m1", scene: "scene.json" }, { reset: true });
     expect(existing.calls.filter((c) => c.startsWith("unset:"))).toEqual(["unset:rpgm-trap-pit"]);
     expect(existing.embedded.Wall.get("secretDoor000000")!.data.ds).toBe(0);
     expect(existing.embedded.Wall.get("plainDoor0000000")!.data.ds).toBe(1);
@@ -131,6 +140,20 @@ describe("модуль-мост", () => {
     // Регионы создаются вторым шагом: им нужен UUID сцены для ссылок «@REGION:…».
     expect(created[0].data.regions).toEqual([]);
     expect([...scenes[0].embedded.Region.keys()]).toEqual(["coreTrap00000000"]);
+  });
+
+  it("без модуля (макрос) поведения моста отбрасываются, а поведения чужого движка — по пометке engine", async () => {
+    const { forEngine } = await import("../foundry-module/rpg-maker-bridge/scripts/bridge.mjs" as string);
+    const regions = [{
+      _id: "r", flags: {}, behaviors: [
+        { _id: "a", type: "rpg-maker-bridge.plate" },
+        { _id: "b", type: "darsh-loot.mechanism", flags: { [MODULE]: { engine: "das" } } },
+        { _id: "c", type: "displayScrollingText" }
+      ]
+    }];
+    expect(forEngine(regions, { das: false, bridge: false })[0].behaviors.map((b: any) => b._id)).toEqual(["c"]);
+    expect(forEngine(regions, { das: true, bridge: true })[0].behaviors.map((b: any) => b._id)).toEqual(["a", "b", "c"]);
+    expect(forEngine(regions, { das: false, bridge: true })[0].behaviors.map((b: any) => b._id)).toEqual(["a", "c"]);
   });
 
   it("ссылки сборки на регионы становятся UUID этой сцены", async () => {

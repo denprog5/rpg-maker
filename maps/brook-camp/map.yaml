@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# Сгенерировано: rpgm gen encounter brook-camp --kind camp --seed 2
+id: brook-camp
+name: Лагерь у тракта
+version: "1"
+approval: approved
+scale: tactical
+style: dark-dungeon
+genre: [ encounter, camp, wilderness ]
+grid: { cols: 32, rows: 24, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0, globalLight: true, fog: individual }
+entrance: { a: [ 0, 10 ], b: [ 0, 14 ] }
+exit: { a: [ 32, 10 ], b: [ 32, 14 ] }
+spawn: [ 0, 10, 3, 3 ]
+route: { width: 3 }
+party: 5
+levels:
+  - id: field
+    name: Лагерь
+    areas:
+      - { id: camp, name: Лагерь, kind: yard, rect: [ 0, 0, 32, 24 ], floor: dirt, combat: true }
+    props:
+      - { id: tent-1, asset: fa-arranged-tent-a1-3x3, at: [ 7, 5 ] }
+      - { id: tent-2, asset: fa-arranged-tent-a10-3x3, at: [ 22, 3 ] }
+      - { id: tent-3, asset: fa-arranged-tent-a11-3x3, at: [ 15, 4 ] }
+      - { id: crate-1, asset: broken-crate, at: [ 7, 19 ] }
+      - { id: crate-2, asset: crate, at: [ 16, 19 ] }
+      - { id: crate-3, asset: fa-box-base-wood-ashen-a1-1x1, at: [ 3, 20 ] }
+      - { id: crate-4, asset: fa-box-base-wood-ashen-a10-1x1, at: [ 10, 17 ] }
+      - { id: tree-1, asset: fa-christmas-tree-01-a1-3x3, at: [ 18, 15 ] }
+      - { id: tree-2, asset: fa-christmas-tree-01-bare-a1-3x3, at: [ 1, 4 ] }
+      - { id: tree-3, asset: fa-christmas-tree-02-a1-3x3, at: [ 3, 16 ] }
+      - { id: tree-4, asset: fa-christmas-tree-02-bare-a1-3x3, at: [ 12, 19 ] }
+      - { id: tree-5, asset: fa-christmas-tree-03-a1-3x3, at: [ 19, 19 ] }
+      - { id: tree-6, asset: fa-christmas-tree-03-bare-a1-3x3, at: [ 24, 18 ] }
+    lights:
+      - { id: campfire, at: [ 16, 7 ], preset: brazier }
+    portals:
+      - { id: trail-west, name: Тропа на запад, kind: road, enter: [ 0, 10, 1, 4 ], arrive: [ 1, 10, 3, 4 ], facing: e, ask: true, mode: party }
+      - { id: trail-east, name: Тропа на восток, kind: road, enter: [ 31, 10, 1, 4 ], arrive: [ 28, 10, 3, 4 ], facing: w, ask: true, mode: party }
+    slots:
+      - { id: fight, kind: encounter, mode: open, area: camp, threat: medium }
+      - { id: wave-west, kind: entry, mode: open, rect: [ 0, 10, 2, 4 ], wave: 1 }
+      - { id: wave-east, kind: entry, mode: open, rect: [ 30, 10, 2, 4 ], wave: 2 }
+      - { id: hide-1, kind: hide, mode: open, at: [ 6.5, 5.5 ] }
+      - { id: hide-2, kind: hide, mode: open, at: [ 21.5, 3.5 ] }
+      - { id: hide-3, kind: hide, mode: open, at: [ 14.5, 4.5 ] }

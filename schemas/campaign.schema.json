@@ -1,0 +1,662 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "genre": {
+      "default": [
+        "fantasy"
+      ],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "party": {
+      "default": {
+        "size": [
+          3,
+          5
+        ],
+        "levels": [
+          1,
+          5
+        ]
+      },
+      "type": "object",
+      "properties": {
+        "size": {
+          "default": [
+            3,
+            5
+          ],
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "levels": {
+          "default": [
+            1,
+            5
+          ],
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "style": {
+      "type": "string"
+    },
+    "start": {
+      "type": "object",
+      "properties": {
+        "site": {
+          "type": "string"
+        },
+        "portal": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "site"
+      ]
+    },
+    "sites": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "overland",
+              "settlement",
+              "building",
+              "dungeon",
+              "cave",
+              "wilderness",
+              "lair",
+              "landmark",
+              "encounter",
+              "theater"
+            ]
+          },
+          "map": {
+            "type": "string"
+          },
+          "on": {
+            "type": "object",
+            "properties": {
+              "overland": {
+                "type": "string"
+              },
+              "hex": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "overland",
+              "hex"
+            ]
+          },
+          "parent": {
+            "type": "string"
+          },
+          "levels": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "tags": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "discovered": {
+            "default": true,
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      }
+    },
+    "links": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "a": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "map": {
+                    "type": "string"
+                  },
+                  "portal": {
+                    "type": "string"
+                  },
+                  "level": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "map",
+                  "portal"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "overland": {
+                    "type": "string"
+                  },
+                  "site": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "overland",
+                  "site"
+                ]
+              }
+            ]
+          },
+          "b": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "map": {
+                    "type": "string"
+                  },
+                  "portal": {
+                    "type": "string"
+                  },
+                  "level": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "map",
+                  "portal"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "overland": {
+                    "type": "string"
+                  },
+                  "site": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "overland",
+                  "site"
+                ]
+              }
+            ]
+          },
+          "mode": {
+            "default": "party",
+            "type": "string",
+            "enum": [
+              "token",
+              "party"
+            ]
+          },
+          "oneWay": {
+            "default": false,
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "a",
+          "b"
+        ]
+      }
+    },
+    "routes": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "miles": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "terrain": {
+            "default": "road",
+            "type": "string",
+            "enum": [
+              "road",
+              "plain",
+              "forest",
+              "hills",
+              "mountain",
+              "swamp",
+              "water",
+              "desert",
+              "tundra",
+              "underground"
+            ]
+          },
+          "danger": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "path": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "to",
+          "miles"
+        ]
+      }
+    },
+    "keys": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "opens": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "placed": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "default": "fixed",
+                "type": "string",
+                "enum": [
+                  "fixed",
+                  "open"
+                ]
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "opens",
+          "placed"
+        ]
+      }
+    },
+    "templates": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "map": {
+            "type": "string"
+          },
+          "for": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "map"
+        ]
+      }
+    },
+    "cast": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "look": {
+            "type": "string"
+          },
+          "for": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "look"
+        ]
+      }
+    },
+    "hooks": {
+      "type": "object",
+      "properties": {
+        "premise": {
+          "type": "string"
+        },
+        "truths": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "factions": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "wants": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "quests": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "kind": {
+                "default": "side",
+                "type": "string",
+                "enum": [
+                  "main",
+                  "side",
+                  "personal"
+                ]
+              },
+              "mode": {
+                "default": "hint",
+                "type": "string",
+                "enum": [
+                  "open",
+                  "hint",
+                  "fixed"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "giver": {
+                "type": "string",
+                "minLength": 1
+              },
+              "turnIn": {
+                "type": "string",
+                "minLength": 1
+              },
+              "goals": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "do": {
+                      "type": "string",
+                      "enum": [
+                        "reach",
+                        "get",
+                        "defeat",
+                        "talk",
+                        "use",
+                        "deliver",
+                        "escort",
+                        "defend"
+                      ]
+                    },
+                    "at": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "who": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "what": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "to": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "optional": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "do"
+                  ]
+                }
+              },
+              "reward": {
+                "default": "normal",
+                "type": "string",
+                "enum": [
+                  "minor",
+                  "normal",
+                  "major"
+                ]
+              },
+              "after": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                }
+              },
+              "hint": {
+                "type": "string"
+              },
+              "secret": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ]
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "start",
+    "sites"
+  ]
+}

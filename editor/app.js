@@ -20,6 +20,9 @@ const TOOLS = [
   { id: "decal", group: "Наполнение", label: "Декаль", key: "9", hint: "Проходимая деталь пола из палитры." },
   { id: "light", group: "Наполнение", label: "Свет", key: "L", hint: "Щёлкните, чтобы поставить источник; пресет — в свойствах." },
   { id: "trap", group: "Механика", label: "Ловушка", key: "T", hint: "Выберите ловушку на панели над картой и протяните плитку, на которую наступают." },
+  { id: "mechanism", group: "Механика", label: "Механизм", key: "M", hint: "Щёлкните по предмету (рычаг, котёл, люстра) — он станет механизмом; по полу — механизм на клетке. Состояния и эффекты — в свойствах." },
+  { id: "slot", group: "Кампания", label: "Слот", key: "O", hint: "Щёлкните по полу: место, которое мастер наполнит (житель, бой, тайник, доска объявлений). Вид слота — в свойствах." },
+  { id: "portal", group: "Кампания", label: "Переход", key: "P", hint: "Тяните клетки входа у края или двери. Прибытие — площадка 3 × 3 рядом, поправьте в свойствах. Куда ведёт — решает campaign.yaml." },
   { id: "spawn", group: "Маршрут", label: "Старт", key: "S", hint: "Тяните прямоугольник стартовой зоны отряда." },
   { id: "entrance", group: "Маршрут", label: "Вход", key: "E", hint: "Тяните по краю карты: откуда приходит отряд." },
   { id: "exit", group: "Маршрут", label: "Выход", key: "X", hint: "Тяните по краю карты: куда ведёт маршрут." }
@@ -112,6 +115,7 @@ async function loadMap(id) {
   const data = await api("GET", `/api/map/${id}`);
   Object.assign(state, { id, spec: data.raw, fileHash: data.fileHash, pack: data.pack, analysis: data.analysis, level: 0, sel: null, history: [], trapStep: null });
   state.trapPresets = data.trapPresets ?? [];
+  state.kinds = data.kinds ?? { slot: [], portal: [], mechanism: [] };
   renderTrapBar();
   setDirty(false);
   location.hash = id;
@@ -333,6 +337,7 @@ function drawGameplay(lv, px) {
       ctx.fillText(plate.label ?? plate.id, x + w / 2, y + h / 2);
     }
   }
+  drawCampaignObjects(lv, px);
   for (const loot of lv.loot ?? []) {
     const [x, y] = loot.at;
     ctx.fillStyle = "#7dffb0"; ctx.strokeStyle = "#0d0c0b"; ctx.lineWidth = 2 * px;
@@ -340,6 +345,60 @@ function drawGameplay(lv, px) {
     ctx.fill(); ctx.stroke();
   }
   ctx.restore();
+}
+
+/** Слот как точка или область: центр для значка. */
+function slotCenter(lv, s) {
+  if (s.at) return s.at;
+  if (s.rect) return [s.rect[0] + s.rect[2] / 2, s.rect[1] + s.rect[3] / 2];
+  const prop = s.prop && (lv.props ?? []).find((p) => p.id === s.prop);
+  if (prop) return propGeom(prop).center;
+  const area = s.area && lv.areas.find((a) => a.id === s.area);
+  const r = area && areaRects(area)[0];
+  return r ? [r[0] + r[2] / 2, r[1] + r[3] / 2] : null;
+}
+/** Прямоугольник механизма: предмет или своя область. */
+function mechanismBox(lv, m) {
+  const prop = m.prop && (lv.props ?? []).find((p) => p.id === m.prop);
+  return prop ? propGeom(prop).box : m.rect ?? null;
+}
+const SLOT_LETTER = { inhabitant: "Ж", encounter: "Б", entry: "В", patrol: "П", objective: "Ц", shop: "Л", service: "У", cache: "Т", clue: "З", rest: "О", hide: "С", vantage: "Н", seat: "М", board: "Д" };
+
+/** Слоты, переходы и механизмы — данные кампании и мастера. На сцене они не рисуются, только здесь. */
+function drawCampaignObjects(lv, px) {
+  for (const p of lv.portals ?? []) {
+    const [x, y, w, h] = p.enter;
+    ctx.fillStyle = "rgba(138,92,255,0.32)";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "#b79cff"; ctx.lineWidth = 2 * px;
+    ctx.strokeRect(x, y, w, h);
+    if (p.arrive) { ctx.setLineDash([0.2, 0.12]); ctx.strokeRect(...p.arrive); ctx.setLineDash([]); }
+    ctx.fillStyle = "#e6dcff";
+    ctx.fillText(`⇄ ${p.id}`, x + w / 2, y + h / 2);
+  }
+  for (const m of lv.mechanisms ?? []) {
+    const box = mechanismBox(lv, m);
+    if (!box) continue;
+    const [x, y, w, h] = box;
+    ctx.strokeStyle = "#5fd3ff"; ctx.lineWidth = 2.5 * px;
+    ctx.setLineDash([0.15, 0.1]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+    ctx.fillStyle = "#bff0ff";
+    ctx.fillText(`⚙ ${m.id}`, x + w / 2, y - 0.3);
+  }
+  for (const s of lv.slots ?? []) {
+    const c = slotCenter(lv, s);
+    if (!c) continue;
+    if (s.rect) { ctx.strokeStyle = "rgba(127,211,107,0.8)"; ctx.lineWidth = 1.5 * px; ctx.strokeRect(...s.rect); }
+    // Не меньше 8 пикселей экрана: на обзорном масштабе клетка — несколько пикселей.
+    const r = Math.max(0.32, 8 * px);
+    ctx.fillStyle = s.secret ? "#c78bff" : "#7fd36b"; ctx.strokeStyle = "#0d0c0b"; ctx.lineWidth = 2 * px;
+    ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.save();
+    ctx.font = `bold ${r * 1.25}px Bahnschrift, sans-serif`;
+    ctx.fillStyle = "#0d0c0b";
+    ctx.fillText(SLOT_LETTER[s.kind] ?? "?", c[0], c[1] + r * 0.06);
+    ctx.restore();
+  }
 }
 
 function propGeom(p) {
@@ -443,7 +502,17 @@ function hit([gx, gy]) {
   for (let i = (lv.lights ?? []).length - 1; i >= 0; i--) if (Math.hypot(lv.lights[i].at[0] - gx, lv.lights[i].at[1] - gy) < 0.4) return { type: "light", index: i };
   for (let i = (lv.openings ?? []).length - 1; i >= 0; i--) if (distToSeg([gx, gy], lv.openings[i].a, lv.openings[i].b) < 0.25) return { type: "opening", index: i };
   for (let i = (lv.walls ?? []).length - 1; i >= 0; i--) if (distToSeg([gx, gy], lv.walls[i].a, lv.walls[i].b) < 0.2) return { type: "wall", index: i };
-  for (let i = (lv.props ?? []).length - 1; i >= 0; i--) if (inBox(propGeom(lv.props[i]).box)) return { type: "prop", index: i };
+  if (state.show.game) {
+    const slotR = Math.max(0.4, 9 / state.view.scale);
+    for (let i = (lv.slots ?? []).length - 1; i >= 0; i--) { const c = slotCenter(lv, lv.slots[i]); if (c && Math.hypot(c[0] - gx, c[1] - gy) < slotR) return { type: "slot", index: i }; }
+    for (let i = (lv.portals ?? []).length - 1; i >= 0; i--) if (inBox(lv.portals[i].enter)) return { type: "portal", index: i };
+    for (let i = (lv.mechanisms ?? []).length - 1; i >= 0; i--) { const b = mechanismBox(lv, lv.mechanisms[i]); if (b && !lv.mechanisms[i].prop && inBox(b)) return { type: "mechanism", index: i }; }
+  }
+  for (let i = (lv.props ?? []).length - 1; i >= 0; i--) if (inBox(propGeom(lv.props[i]).box)) {
+    // Предмет-механизм выбирается как механизм: свойства механизма важнее свойств картинки.
+    const m = state.show.game && state.tool === "select" ? (lv.mechanisms ?? []).findIndex((x) => x.prop === lv.props[i].id) : -1;
+    return m >= 0 ? { type: "mechanism", index: m } : { type: "prop", index: i };
+  }
   if (state.show.game) { const t = hitTrap(lv, [gx, gy], propGeom); if (t >= 0) return { type: "trap", index: t }; }
   for (let i = (lv.decals ?? []).length - 1; i >= 0; i--) {
     const d = lv.decals[i]; const s = d.size ?? assetMeta(d.asset)?.footprint ?? [1, 1];
@@ -452,7 +521,7 @@ function hit([gx, gy]) {
   for (let i = lv.areas.length - 1; i >= 0; i--) if (areaRects(lv.areas[i]).some(inBox)) return { type: "area", index: i };
   return null;
 }
-const listOf = (type) => ({ prop: "props", decal: "decals", light: "lights", opening: "openings", wall: "walls", area: "areas", trap: "traps" })[type];
+const listOf = (type) => ({ prop: "props", decal: "decals", light: "lights", opening: "openings", wall: "walls", area: "areas", trap: "traps", slot: "slots", portal: "portals", mechanism: "mechanisms" })[type];
 
 // ── Мышь ─────────────────────────────────────────────────────────────────────
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -537,7 +606,29 @@ canvas.addEventListener("mousedown", (e) => {
     state.drag = { rect: true, trap: trap && step.step === "area" ? "area" : "plate", start: [Math.floor(g[0]), Math.floor(g[1])] };
     return;
   }
-  if (["room", "corridor", "spawn"].includes(tool)) { state.drag = { rect: true, start: [Math.floor(g[0]), Math.floor(g[1])] }; return; }
+  if (tool === "slot") {
+    const cx = Math.floor(g[0]) + 0.5, cy = Math.floor(g[1]) + 0.5;
+    snapshot();
+    const kind = state.slotKind ?? "inhabitant";
+    arr(lv, "slots").push({ id: uniqueId(kind, lv.slots), kind, mode: "open", at: [cx, cy] });
+    state.sel = { type: "slot", index: lv.slots.length - 1 };
+    changed();
+    showSelection();
+    return;
+  }
+  if (tool === "mechanism") {
+    const h = hit(g);
+    snapshot();
+    const prop = h?.type === "prop" ? lv.props[h.index] : null;
+    const base = { name: prop ? prop.id : "Механизм", kind: "lever", states: ["off", "on"], effects: {} };
+    const mech = prop ? { id: uniqueId(prop.id.replace(/-\d+$/, ""), lv.mechanisms), ...base, prop: prop.id } : { id: uniqueId("lever", lv.mechanisms), ...base, rect: [Math.floor(g[0]), Math.floor(g[1]), 1, 1] };
+    arr(lv, "mechanisms").push(mech);
+    state.sel = { type: "mechanism", index: lv.mechanisms.length - 1 };
+    changed();
+    showSelection();
+    return;
+  }
+  if (["room", "corridor", "spawn", "portal"].includes(tool)) { state.drag = { rect: true, start: [Math.floor(g[0]), Math.floor(g[1])] }; return; }
   state.drag = { seg: true, start: [snap(g[0]), snap(g[1])] };
 });
 
@@ -556,7 +647,7 @@ window.addEventListener("mousemove", (e) => {
   if (d.move) {
     const dx = g[0] - d.start[0], dy = g[1] - d.start[1];
     const obj = level()[listOf(state.sel.type)][state.sel.index];
-    const step = state.sel.type === "area" || state.sel.type === "trap" ? 1 : 0.5;
+    const step = ["area", "trap", "portal", "mechanism"].includes(state.sel.type) ? 1 : 0.5;
     const sx = snap(dx, step), sy = snap(dy, step);
     if (!sx && !sy && !d.moved) return;
     d.moved = true;
@@ -565,6 +656,12 @@ window.addEventListener("mousemove", (e) => {
       obj.rect = sh(d.orig.rect);
       if (d.orig.area) obj.area = sh(d.orig.area);
       if (Array.isArray(d.orig.source)) obj.source = [d.orig.source[0] + Math.round(sx), d.orig.source[1] + Math.round(sy)];
+    } else if (state.sel.type === "portal") {
+      const sh = ([x, y, w, h]) => [x + Math.round(sx), y + Math.round(sy), w, h];
+      obj.enter = sh(d.orig.enter);
+      if (d.orig.arrive) obj.arrive = sh(d.orig.arrive);
+    } else if (state.sel.type === "mechanism" || (state.sel.type === "slot" && !d.orig.at)) {
+      if (d.orig.rect) obj.rect = [d.orig.rect[0] + Math.round(sx), d.orig.rect[1] + Math.round(sy), d.orig.rect[2], d.orig.rect[3]];
     } else if (state.sel.type === "area") {
       if (obj.rect) obj.rect = [d.orig.rect[0] + sx, d.orig.rect[1] + sy, obj.rect[2], obj.rect[3]];
       if (obj.rects) obj.rects = d.orig.rects.map(([x, y, w, h]) => [x + sx, y + sy, w, h]);
@@ -603,7 +700,15 @@ window.addEventListener("mouseup", () => {
     const rect = d.preview.rect;
     snapshot();
     if (state.tool === "spawn") state.spec.spawn = rect;
-    else {
+    else if (state.tool === "portal") {
+      // Прибытие — 3 × 3 рядом со входом внутри карты: вход у края смотрит внутрь, у двери — в комнату.
+      const { cols, rows } = state.spec.grid;
+      const ax = Math.max(0, Math.min(cols - 3, rect[0] === 0 ? rect[2] : rect[0] + rect[2] >= cols ? cols - rect[2] - 3 : rect[0]));
+      const ay = Math.max(0, Math.min(rows - 3, rect[1] === 0 ? rect[3] : rect[1] + rect[3] >= rows ? rows - rect[3] - 3 : rect[1]));
+      arr(lv, "portals").push({ id: uniqueId("portal", lv.portals), name: "Переход", kind: "door", enter: rect, arrive: [ax, ay, 3, 3] });
+      state.sel = { type: "portal", index: lv.portals.length - 1 };
+      showSelection();
+    } else {
       const corridor = state.tool === "corridor";
       const floors = Object.keys(state.pack.materials);
       lv.areas.push({
@@ -906,14 +1011,20 @@ function showSelection() {
     return;
   }
   obj = level()[listOf(sel.type)][sel.index];
-  const KIND = { prop: "предмет", decal: "декаль", light: "свет", opening: "проём", wall: "стена", area: "площадь", trap: "ловушка" };
+  const KIND = { prop: "предмет", decal: "декаль", light: "свет", opening: "проём", wall: "стена", area: "площадь", trap: "ловушка", slot: "слот", portal: "переход", mechanism: "механизм" };
   $("#selName").textContent = `${KIND[sel.type]}${obj.id || obj.name ? ` · ${obj.name ?? obj.id}` : obj.asset ? ` · ${obj.asset}` : ""}`;
   $("#props").value = JSON.stringify(obj, null, 2);
   $("#deleteSel").disabled = false;
   const field = (label, options, key) => {
     const l = document.createElement("label");
-    l.innerHTML = `${label}<select>${options.map((o) => `<option ${obj[key] === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
-    l.querySelector("select").addEventListener("change", (e) => { snapshot(); obj[key] = e.target.value; if (key === "preset") state.lightPreset = e.target.value; changed(); });
+    l.innerHTML = `${label}<select>${options.map((o) => `<option value="${o}" ${(obj[key] ?? "") === o ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>`;
+    l.querySelector("select").addEventListener("change", (e) => {
+      snapshot();
+      // Пустой вариант — «по умолчанию»: поле убирается, а не пишется пустой строкой (схема её не примет).
+      if (e.target.value === "") delete obj[key]; else obj[key] = e.target.value;
+      if (key === "preset") state.lightPreset = e.target.value;
+      changed();
+    });
     quick.append(l);
   };
   if (sel.type === "area") {
@@ -940,6 +1051,16 @@ function showSelection() {
     });
   }
   if (sel.type === "wall") field("Профиль", ["solid", "low", "limited", "foliage", "window", "veil"], "profile");
+  if (sel.type === "slot") {
+    field("Вид", state.kinds.slot, "kind");
+    field("Режим", ["open", "hint", "fixed"], "mode");
+    quick.lastElementChild.previousElementSibling.querySelector("select").addEventListener("change", (e) => { state.slotKind = e.target.value; });
+  }
+  if (sel.type === "portal") {
+    field("Вид", state.kinds.portal, "kind");
+    field("Режим", ["", "party", "token"], "mode");
+  }
+  if (sel.type === "mechanism") field("Вид", state.kinds.mechanism, "kind");
 }
 $("#applyProps").addEventListener("click", () => {
   try {

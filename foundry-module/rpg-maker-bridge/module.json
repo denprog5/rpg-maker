@@ -1,8 +1,8 @@
 {
   "id": "rpg-maker-bridge",
   "title": "rpg-maker bridge",
-  "description": "Импорт и обновление карт rpg-maker (Data/assets/maps/<id>/) с журналом ГМа, головоломками и ловушками; автоукрытия dnd5e при выборе цели; броски навыков в зонах поиска и у ловушек.",
-  "version": "0.6.0",
+  "description": "Импорт и обновление карт и кампаний rpg-maker (Data/assets/maps/<id>/): переходы между картами, механизмы, состояния карты, опасные зоны, ловушки и головоломки как типы поведения регионов; сводка карты и API для мастера и ИИ-мастера; автоукрытия dnd5e.",
+  "version": "2.1.0",
   "authors": [
     {
       "name": "rpg-maker"
@@ -18,5 +18,20 @@
   "styles": [
     "styles/bridge.css"
   ],
+  "languages": [
+    { "lang": "ru", "name": "Русский", "path": "lang/ru.json" },
+    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  ],
+  "documentTypes": {
+    "RegionBehavior": {
+      "plate": {},
+      "search": {},
+      "trap": {},
+      "trapAlert": {},
+      "portal": {},
+      "mechanism": {},
+      "hazard": {}
+    }
+  },
   "socket": true
 }

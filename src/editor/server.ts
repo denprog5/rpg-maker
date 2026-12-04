@@ -14,6 +14,7 @@ import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { propLayers } from "../render/layers.ts";
 import { resolveMap } from "../spec/resolve.ts";
 import { MapSpec } from "../spec/schema.ts";
+import { MECHANISM_KINDS, PORTAL_KINDS, SLOT_KINDS } from "../spec/entities.ts";
 import { TRAP_PRESETS } from "../spec/trap-presets.ts";
 import { patchDocument, stringifyLike } from "../spec/yaml-patch.ts";
 import { validateMap } from "../validate/validate.ts";
@@ -257,7 +258,10 @@ export async function startEditor(options: { root: string; port: number }) {
           const text = readFileSync(path, "utf8");
           const doc = parseDocument(text);
           const spec = MapSpec.parse(doc.toJS());
-          return send(res, 200, { spec, raw: doc.toJS(), fileHash: hashText(text), pack: packInfo(spec.style, doc.toJS()), analysis: analyze(spec), trapPresets: TRAP_PRESETS });
+          return send(res, 200, {
+            spec, raw: doc.toJS(), fileHash: hashText(text), pack: packInfo(spec.style, doc.toJS()), analysis: analyze(spec), trapPresets: TRAP_PRESETS,
+            kinds: { slot: SLOT_KINDS, portal: PORTAL_KINDS, mechanism: MECHANISM_KINDS }
+          });
         }
         if (req.method === "PUT") {
           const body = await readBody(req);
@@ -406,6 +410,36 @@ export async function startEditor(options: { root: string; port: number }) {
         if (!ID.test(id ?? "")) throw new Error("bad asset id");
         const job = startJob(`Генерация ${id}`, ["asset", "gen", a, id, ...(body.force ? ["--force"] : [])]);
         return send(res, 200, job);
+      }
+      // ── Кампании: список, граф, проверки, места и заготовки заданий ──
+      if (route === "campaigns" && req.method === "GET") {
+        const dir = join(root, "campaigns");
+        const list = existsSync(dir) ? readdirSync(dir).filter((d) => existsSync(join(dir, d, "campaign.yaml"))).map((d) => {
+          const text = readFileSync(join(dir, d, "campaign.yaml"), "utf8");
+          return { id: d, name: /^name:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? d };
+        }) : [];
+        return send(res, 200, { campaigns: list });
+      }
+      if (route === "campaign" && a && req.method === "GET") {
+        if (!ID.test(a)) throw new Error("bad id");
+        const { loadCampaign, checkCampaign, campaignBrief, campaignGraphHtml } = await import("../campaign/campaign.ts");
+        const c = loadCampaign(a, root);
+        checkCampaign(c);
+        if (b === "graph") return send(res, 200, campaignGraphHtml(c), "text/html; charset=utf-8");
+        const brief = campaignBrief(c);
+        const out = join(root, "out", "campaigns", a, "manifest.json");
+        return send(res, 200, {
+          spec: c.spec,
+          issues: c.issues.items,
+          maps: [...c.maps.values()].map((m) => ({ id: m.id, name: m.map.spec.name, scale: m.map.spec.scale, approval: m.map.spec.approval, errors: m.report.errors, warnings: m.report.warnings })),
+          missing: c.missing,
+          quests: brief.secret.quests,
+          build: existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : null
+        });
+      }
+      if (route === "campaign" && a && b === "build" && req.method === "POST") {
+        if (!ID.test(a)) throw new Error("bad id");
+        return send(res, 200, startJob(`Сборка кампании ${a}`, ["campaign", "build", a]));
       }
       if (route === "jobs") return send(res, 200, jobs.slice(0, 20).map((j) => ({ ...j, log: j.log.slice(-3000) })));
       send(res, 404, { error: "unknown api" });

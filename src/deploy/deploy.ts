@@ -37,8 +37,60 @@ function run(cmd: string, args: string[], dryRun: boolean, cwd?: string): { ok: 
 
 const SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15"];
 
-export async function deployMap(specPath: string, options: { root: string; dryRun?: boolean; host?: string; remote?: string; skipBuild?: boolean }): Promise<number> {
-  const { root, dryRun = false } = options;
+export interface UploadPlan {
+  /** Папка в assets/maps/: id карты или campaign--<id>. */
+  folder: string;
+  /** Локальная папка с файлами. */
+  from: string;
+  /** Открытые файлы: фоны, тайлы, открытая сводка. */
+  publicFiles: string[];
+  /** Файлы ГМа: сцена, журнал, ловушки, тайная сводка — в папку gm-<случайное имя>. */
+  gmFiles: string[];
+  publicManifest: Record<string, unknown>;
+  gmManifest: Record<string, unknown>;
+  /** Чьи старые файлы чистить в папке: префикс имени. */
+  prefix: string;
+}
+
+/**
+ * Загрузка одной папки: открытое — рядом с manifest.json, тайное — в gm-<случайное имя>. Старые фоны, прежние папки
+ * ГМа и файлы прежних раскладок удаляются только внутри своей папки assets/maps/<folder>/.
+ */
+export function uploadFolder(cfg: DeployConfig, plan: UploadPlan, dryRun = false): { ok: boolean; gmDir: string; stale: number } {
+  const remoteDir = `${cfg.remoteData}/assets/maps/${plan.folder}`;
+  if (!/^[a-z0-9-]+$/.test(plan.folder) || !remoteDir.includes("/assets/maps/") || /['\\\n]/.test(remoteDir)) throw new Error(`Недопустимый путь загрузки: ${remoteDir}`);
+  const gmDir = `gm-${randomBytes(12).toString("hex")}`;
+  const stage = mkdtempSync(join(tmpdir(), "rpgm-deploy-"));
+  try {
+    for (const f of plan.publicFiles) copyFileSync(join(plan.from, f), join(stage, f));
+    mkdirSync(join(stage, gmDir));
+    for (const f of plan.gmFiles) copyFileSync(join(plan.from, f), join(stage, gmDir, f));
+    writeFileSync(join(stage, gmDir, "manifest.json"), JSON.stringify({ ...plan.gmManifest, gm: gmDir }, null, 2));
+    writeFileSync(join(stage, "manifest.json"), JSON.stringify(plan.publicManifest, null, 2));
+    if (!run("ssh", [...SSH_OPTS, cfg.host, `mkdir -p '${remoteDir}'`], dryRun).ok) return { ok: false, gmDir, stale: 0 };
+    if (!run("scp", [...SSH_OPTS, "-q", "-r", ...plan.publicFiles, gmDir, "manifest.json", `${cfg.host}:${remoteDir}/`], dryRun, stage).ok) return { ok: false, gmDir, stale: 0 };
+    const keep = new Set([...plan.publicFiles, "manifest.json", `${gmDir}/`]);
+    const list = run("ssh", [...SSH_OPTS, cfg.host, `ls -1 -p '${remoteDir}'`], dryRun);
+    const legacy = /^(scene\.json|journal\.json|report\.(md|json)|rooms\.txt|preview-[a-z0-9-]+\.webp|[a-z0-9-]+\.dd2vtt|gm-brief\.json|campaign-brief\.json)$/;
+    const stale = list.out.split(/\r?\n/).filter((n) => !keep.has(n) && (
+      (n.startsWith(plan.prefix) && n.endsWith(".webp")) || /^gm-[0-9a-f]{24}\/$/.test(n) || legacy.test(n)
+    ));
+    if (stale.length) run("ssh", [...SSH_OPTS, cfg.host, `cd '${remoteDir}' && rm -rf ${stale.map((n) => `'${n.replace(/\/$/, "")}'`).join(" ")}`], dryRun);
+    const check = run("ssh", [...SSH_OPTS, cfg.host, `cd '${remoteDir}' && ls -1 . '${gmDir}'`], dryRun);
+    if (!dryRun) {
+      const missing = [...plan.publicFiles, ...plan.gmFiles].filter((f) => !check.out.includes(f));
+      if (missing.length) { console.error(`На сервере нет файлов: ${missing.join(", ")}`); return { ok: false, gmDir, stale: stale.length }; }
+    }
+    return { ok: true, gmDir, stale: stale.length };
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+}
+
+export type JournalMode = "world" | "none";
+
+export async function deployMap(specPath: string, options: { root: string; dryRun?: boolean; host?: string; remote?: string; skipBuild?: boolean; journal?: JournalMode }): Promise<number> {
+  const { root, dryRun = false, journal = "world" } = options;
   const cfg = deployConfig(root, options);
   const result = await buildMap(specPath, { root });
   if (result.report.errors) {
@@ -47,44 +99,20 @@ export async function deployMap(specPath: string, options: { root: string; dryRu
   }
   const id = result.map.spec.id;
   const manifest = JSON.parse(readFileSync(join(result.outDir, "manifest.json"), "utf8"));
-  const remoteDir = `${cfg.remoteData}/assets/maps/${id}`;
-  if (!/^[a-z0-9-]+$/.test(id) || !remoteDir.includes("/assets/maps/") || /['\\\n]/.test(remoteDir)) throw new Error(`Недопустимый путь загрузки: ${remoteDir}`);
-
   // Foundry раздаёт файлы Data любому, кто знает адрес, а адрес папки карты виден по фону сцены. Поэтому открыто лежат
-  // только фоны, а данные ГМа (сцена с потайными дверями и скриптами, журнал с решениями) — в папке со случайным
-  // именем: её находит мост через файловый браузер ГМа. Превью, отчёты и .dd2vtt остаются локально.
-  const publicFiles = (manifest.files as string[]).filter((f) => f.startsWith(`${id}-`) && f.endsWith(".webp"));
-  const gmDir = `gm-${randomBytes(12).toString("hex")}`;
-  const stage = mkdtempSync(join(tmpdir(), "rpgm-deploy-"));
-  try {
-    for (const f of publicFiles) copyFileSync(join(result.outDir, f), join(stage, f));
-    mkdirSync(join(stage, gmDir));
-    for (const f of [manifest.scene, manifest.journal, manifest.traps].filter(Boolean)) copyFileSync(join(result.outDir, f), join(stage, gmDir, f));
-    writeFileSync(join(stage, gmDir, "manifest.json"), JSON.stringify({ ...manifest, files: undefined, gm: gmDir }, null, 2));
-    writeFileSync(join(stage, "manifest.json"), JSON.stringify({ id, name: manifest.name, version: manifest.version, buildHash: manifest.buildHash, private: true }, null, 2));
-    console.log(`Загрузка ${id} (${result.buildHash}) → ${cfg.host}:${remoteDir}`);
-
-    if (!run("ssh", [...SSH_OPTS, cfg.host, `mkdir -p '${remoteDir}'`], dryRun).ok) return 1;
-    if (!run("scp", [...SSH_OPTS, "-q", "-r", ...publicFiles, gmDir, "manifest.json", `${cfg.host}:${remoteDir}/`], dryRun, stage).ok) return 1;
-
-    // Чистка своей папки: старые фоны, прежние папки ГМа и файлы ГМа, лежавшие открыто до версии с приватной папкой.
-    const keep = new Set([...publicFiles, "manifest.json", `${gmDir}/`]);
-    const list = run("ssh", [...SSH_OPTS, cfg.host, `ls -1 -p '${remoteDir}'`], dryRun);
-    const legacy = /^(scene\.json|journal\.json|report\.(md|json)|rooms\.txt|preview-[a-z0-9-]+\.webp|[a-z0-9-]+\.dd2vtt)$/;
-    const stale = list.out.split(/\r?\n/).filter((n) => !keep.has(n) && (
-      (n.startsWith(`${id}-`) && n.endsWith(".webp")) || /^gm-[0-9a-f]{24}\/$/.test(n) || legacy.test(n)
-    ));
-    if (stale.length) run("ssh", [...SSH_OPTS, cfg.host, `cd '${remoteDir}' && rm -rf ${stale.map((n) => `'${n.replace(/\/$/, "")}'`).join(" ")}`], dryRun);
-
-    const check = run("ssh", [...SSH_OPTS, cfg.host, `cd '${remoteDir}' && ls -1 . '${gmDir}'`], dryRun);
-    if (!dryRun) {
-      const missing = [...publicFiles, manifest.scene, manifest.journal, manifest.traps].filter((f) => f && !check.out.includes(f));
-      if (missing.length) { console.error(`На сервере нет файлов: ${missing.join(", ")}`); return 1; }
-    }
-    console.log(`Готово: фонов ${publicFiles.length}, данные ГМа в ${gmDir}/${stale.length ? `, удалено старого ${stale.length}` : ""}.`);
-  } finally {
-    rmSync(stage, { recursive: true, force: true });
-  }
+  // только фоны, тайлы и открытая сводка, а данные ГМа (сцена с потайными дверями, журнал с решениями, тайная сводка) —
+  // в папке со случайным именем: её находит мост через файловый браузер ГМа. Превью, отчёты и .dd2vtt остаются локально.
+  const publicFiles = [...(manifest.files as string[]).filter((f) => f.startsWith(`${id}-`) && f.endsWith(".webp")), manifest.brief].filter(Boolean);
+  const withJournal = journal !== "none";
+  const gmFiles = [manifest.scene, withJournal ? manifest.journal : null, manifest.traps, manifest.briefSecret].filter(Boolean) as string[];
+  console.log(`Загрузка ${id} (${result.buildHash}) → ${cfg.host}:${cfg.remoteData}/assets/maps/${id}${withJournal ? "" : " (без журнала ГМа)"}`);
+  const up = uploadFolder(cfg, {
+    folder: id, from: result.outDir, publicFiles, gmFiles, prefix: `${id}-`,
+    publicManifest: { id, name: manifest.name, version: manifest.version, buildHash: manifest.buildHash, brief: manifest.brief, private: true },
+    gmManifest: { ...manifest, files: undefined, journal: withJournal ? manifest.journal : null }
+  }, dryRun);
+  if (!up.ok) return 1;
+  console.log(`Готово: открыто ${publicFiles.length} (фоны, тайлы, сводка), данные ГМа в ${up.gmDir}/${up.stale ? `, удалено старого ${up.stale}` : ""}.`);
   console.log("В Foundry: каталог сцен → «rpg-maker: импорт карт» → выбрать карту → Импортировать/Обновить.");
   return 0;
 }

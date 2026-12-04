@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# Сгенерировано: rpgm gen encounter ironworks-alley --kind alley --seed 2
+id: ironworks-alley
+name: Переулок у литейной
+version: "1"
+approval: approved
+scale: tactical
+style: iron-works
+genre: [ encounter, town, urban ]
+grid: { cols: 32, rows: 24, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0, globalLight: true, fog: individual }
+entrance: { a: [ 0, 10 ], b: [ 0, 14 ] }
+exit: { a: [ 32, 10 ], b: [ 32, 14 ] }
+spawn: [ 0, 10, 3, 3 ]
+route: { width: 3 }
+party: 5
+levels:
+  - id: field
+    name: Переулок
+    areas:
+      - { id: alley, name: Переулок, kind: yard, rects: [ [ 0, 10, 32, 4 ], [ 8, 0, 3, 10 ], [ 20, 14, 3, 10 ], [ 14, 0, 4, 10 ] ], floor: cobble, combat: true }
+    props:
+      - { id: crate-1, asset: broken-crate, at: [ 15, 8 ] }
+      - { id: crate-2, asset: crate, at: [ 16, 1 ] }
+      - { id: crate-3, asset: fa-box-base-wood-ashen-a1-1x1, at: [ 10, 7 ] }
+      - { id: crate-4, asset: fa-box-base-wood-ashen-a10-1x1, at: [ 14, 1 ] }
+    lights: []
+    portals:
+      - { id: trail-west, name: Тропа на запад, kind: road, enter: [ 0, 10, 1, 4 ], arrive: [ 1, 10, 3, 4 ], facing: e, ask: true, mode: party }
+      - { id: trail-east, name: Тропа на восток, kind: road, enter: [ 31, 10, 1, 4 ], arrive: [ 28, 10, 3, 4 ], facing: w, ask: true, mode: party }
+    slots:
+      - { id: fight, kind: encounter, mode: open, area: alley, threat: medium }
+      - { id: wave-west, kind: entry, mode: open, rect: [ 0, 10, 2, 4 ], wave: 1 }
+      - { id: wave-east, kind: entry, mode: open, rect: [ 30, 10, 2, 4 ], wave: 2 }
+      - { id: hide-1, kind: hide, mode: open, at: [ 14.5, 8.5 ] }
+      - { id: hide-2, kind: hide, mode: open, at: [ 15.5, 1.5 ] }
+      - { id: hide-3, kind: hide, mode: open, at: [ 9.5, 7.5 ] }

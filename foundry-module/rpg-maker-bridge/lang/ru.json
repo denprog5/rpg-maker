@@ -1,0 +1,224 @@
+{
+  "TYPES": {
+    "RegionBehavior": {
+      "rpg-maker-bridge": {
+        "plate": "Плита или рычаг головоломки",
+        "search": "Поиск тайника",
+        "trap": "Ловушка rpg-maker",
+        "trapAlert": "Полоса у ловушки",
+        "portal": "Переход между картами",
+        "mechanism": "Механизм",
+        "hazard": "Опасная зона"
+      }
+    }
+  },
+  "RPGM": {
+    "BEHAVIOR": {
+      "plate": {
+        "FIELDS": {
+          "puzzle": {
+            "label": "Головоломка"
+          },
+          "plate": {
+            "label": "Плита"
+          },
+          "label": {
+            "label": "Подпись"
+          },
+          "use": {
+            "label": "Как срабатывает"
+          }
+        }
+      },
+      "search": {
+        "FIELDS": {
+          "puzzle": {
+            "label": "Головоломка"
+          },
+          "dc": {
+            "label": "Сложность"
+          },
+          "skill": {
+            "label": "Навык"
+          },
+          "walls": {
+            "label": "Стены дверей"
+          }
+        }
+      },
+      "trap": {
+        "FIELDS": {
+          "trap": {
+            "label": "Ловушка"
+          },
+          "name": {
+            "label": "Название"
+          },
+          "text": {
+            "label": "Текст"
+          },
+          "mode": {
+            "label": "Бросок"
+          },
+          "ability": {
+            "label": "Характеристика"
+          },
+          "dc": {
+            "label": "Сложность"
+          },
+          "bonus": {
+            "label": "Бонус атаки"
+          },
+          "damage": {
+            "label": "Урон"
+          },
+          "half": {
+            "label": "Половина при успехе"
+          },
+          "status": {
+            "label": "Состояния"
+          },
+          "once": {
+            "label": "Один раз"
+          },
+          "push": {
+            "label": "Толчок, клеток"
+          },
+          "severity": {
+            "label": "Тяжесть"
+          },
+          "preset": {
+            "label": "Пресет"
+          },
+          "fx": {
+            "label": "Эффект"
+          },
+          "from": {
+            "label": "Источник"
+          },
+          "pushFrom": {
+            "label": "Откуда толкает"
+          },
+          "plate": {
+            "label": "Плита"
+          },
+          "area": {
+            "label": "Зона поражения"
+          },
+          "wide": {
+            "label": "На всю зону"
+          },
+          "drop": {
+            "label": "Провал на этаж"
+          }
+        }
+      },
+      "trapAlert": {
+        "FIELDS": {
+          "trap": {
+            "label": "Ловушка"
+          },
+          "region": {
+            "label": "Регион ловушки"
+          },
+          "name": {
+            "label": "Название"
+          },
+          "detect": {
+            "label": "Заметить, DC"
+          },
+          "disarmDc": {
+            "label": "Обезвредить, DC"
+          },
+          "clue": {
+            "label": "Подсказка"
+          }
+        }
+      },
+      "portal": {
+        "FIELDS": {
+          "portal": {
+            "label": "Переход"
+          },
+          "kind": {
+            "label": "Вид"
+          },
+          "mode": {
+            "label": "Бросок"
+          },
+          "ask": {
+            "label": "Спрашивать"
+          },
+          "oneWay": {
+            "label": "В одну сторону"
+          },
+          "lock": {
+            "label": "Замок"
+          },
+          "destination": {
+            "label": "Куда (UUID региона)"
+          },
+          "link": {
+            "label": "Связь кампании"
+          },
+          "scene": {
+            "label": "Сцена назначения"
+          }
+        }
+      },
+      "mechanism": {
+        "FIELDS": {
+          "mechanism": {
+            "label": "Механизм"
+          },
+          "kind": {
+            "label": "Вид"
+          },
+          "use": {
+            "label": "Как срабатывает"
+          },
+          "item": {
+            "label": "Нужный предмет"
+          },
+          "states": {
+            "label": "Состояния"
+          },
+          "initial": {
+            "label": "Начальное"
+          },
+          "cycle": {
+            "label": "По кругу"
+          },
+          "reach": {
+            "label": "Дотянуться, клеток"
+          },
+          "label": {
+            "label": "Подпись"
+          },
+          "check": {
+            "label": "Проверка"
+          }
+        }
+      },
+      "hazard": {
+        "FIELDS": {
+          "hazard": {
+            "label": "Зона"
+          },
+          "preset": {
+            "label": "Пресет"
+          },
+          "severity": {
+            "label": "Тяжесть"
+          },
+          "once": {
+            "label": "Один раз"
+          },
+          "text": {
+            "label": "Текст"
+          }
+        }
+      }
+    }
+  }
+}

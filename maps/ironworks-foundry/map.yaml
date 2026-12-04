@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# Сгенерировано: rpgm gen dungeon ironworks-foundry --cols 36 --rows 26 --rooms 6 --seed 3 --style iron-works --furnish
+# Демо второго жанра (пак iron-works, этап 8 плана v2): те же генератор, темы и проверки, другой облик.
+id: ironworks-foundry
+name: Литейный цех
+version: "2"
+approval: approved
+style: iron-works
+grid: { cols: 36, rows: 26, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0.7, globalLight: false, fog: individual }
+entrance: { a: [ 0, 19 ], b: [ 0, 22 ] }
+exit: { a: [ 36, 18 ], b: [ 36, 21 ] }
+spawn: [ 4, 19, 3, 3 ]
+route: { width: 3 }
+party: 5
+levels:
+  - id: main
+    name: Цех
+    areas:
+      - { id: room-1, name: Склад слитков, kind: room, function: [storage], rect: [ 3, 17, 8, 7 ], floor: dirt, theme: storage }
+      - { id: room-2, name: Чертёжная, kind: room, function: [office], rect: [ 13, 17, 6, 7 ], floor: bluestone, theme: library }
+      - { id: room-3, name: Архив заказов, kind: room, function: [archive], rect: [ 4, 3, 6, 10 ], floor: bluestone, theme: library }
+      - { id: room-4, name: Святилище Шестерни, kind: room, function: [shrine], rect: [ 24, 2, 7, 7 ], floor: limestone, theme: temple }
+      - { id: room-5, name: Караульная, kind: room, function: [guard], combat: true, rect: [ 26, 14, 7, 10 ], floor: cobble, theme: guard }
+      - { id: room-6, name: Горн, kind: room, function: [forge], combat: true, rect: [ 14, 7, 7, 7 ], floor: slate, theme: workshop }
+      - { id: corridors, name: Коридоры, kind: corridor, floor: cobble, rects: [ [ 10, 8, 4, 3 ], [ 27, 9, 3, 5 ], [ 15, 14, 3, 3 ], [ 33, 18, 3, 3 ], [ 0, 19, 3, 3 ], [ 11, 19, 2, 3 ], [ 19, 19, 7, 3 ] ] }
+    portals:
+      - { id: gate, name: Ворота цеха, kind: gate, enter: [ 0, 19, 1, 3 ], arrive: [ 1, 19, 3, 3 ], facing: e }
+    slots:
+      - { id: guards, kind: encounter, area: room-5, threat: medium, count: [2, 3], tactics: hold, hint: "заводская стража с паровыми дубинками" }
+      - { id: smelter, kind: encounter, area: room-6, threat: hard, count: 1, tactics: hold, hint: "огненный голем-плавильщик" }
+      - { id: foreman, kind: inhabitant, area: room-2, role: quest-giver, posture: working, hint: "мастер цеха над чертежами" }
+    mechanisms:
+      - id: damper
+        name: Заслонка горна
+        kind: lever
+        at: [ 20.5, 13.5 ]
+        prop: damper-lever
+        states: [closed, open]
+        effects:
+          open:
+            - { hazard: steam, set: "on" }
+            - { say: "Заслонка с лязгом уходит вверх — из горна бьёт струя раскалённого пара." }
+          closed:
+            - { hazard: steam, set: "off" }
+    hazards:
+      - { id: steam, name: Пар из горна, preset: steam, rect: [ 18, 10, 3, 2 ], severity: dangerous, active: false, text: "Обжигающий пар" }
+    openings:
+      - { id: door-1, a: [ 10, 8 ], b: [ 10, 11 ], kind: door }
+      - { id: door-2, a: [ 14, 8 ], b: [ 14, 11 ], kind: door }
+      - { id: door-3, a: [ 11, 19 ], b: [ 11, 22 ], kind: door }
+      - { id: door-4, a: [ 13, 19 ], b: [ 13, 22 ], kind: door }
+      - { id: door-5, a: [ 15, 14 ], b: [ 18, 14 ], kind: door }
+      - { id: door-6, a: [ 15, 17 ], b: [ 18, 17 ], kind: door }
+      - { id: door-7, a: [ 27, 9 ], b: [ 30, 9 ], kind: secret }
+      - { id: door-8, a: [ 27, 14 ], b: [ 30, 14 ], kind: arch }
+      - { id: door-9, a: [ 19, 19 ], b: [ 19, 22 ], kind: door }
+      - { id: door-10, a: [ 26, 19 ], b: [ 26, 22 ], kind: secret }
+      - { id: door-11, a: [ 3, 19 ], b: [ 3, 22 ], kind: arch }
+      - { id: door-12, a: [ 33, 18 ], b: [ 33, 21 ], kind: arch }
+    lights:
+      - { at: [ 4, 18 ], preset: torch }
+      - { at: [ 10, 23 ], preset: torch }
+      - { at: [ 14, 18 ], preset: cold }
+      - { at: [ 5, 4 ], preset: cold }
+      - { at: [ 9, 12 ], preset: cold }
+      - { at: [ 25, 3 ], preset: brazier }
+      - { at: [ 27, 15 ], preset: torch }
+      - { at: [ 32, 23 ], preset: torch }
+      - { at: [ 19.5, 8.5 ], preset: brazier }
+      - { at: [ 12.5, 9.5 ], preset: torch }
+      - { at: [ 12.5, 20.5 ], preset: torch }
+      - { at: [ 16.5, 15.5 ], preset: torch }
+      - { at: [ 28.5, 10.5 ], preset: torch }
+      - { at: [ 21.5, 20.5 ], preset: torch }
+      - { at: [ 2.5, 20.5 ], preset: torch }
+      - { at: [ 34.5, 19.5 ], preset: torch }
+    scatter:
+      - { assets: [ decal-debris, decal-cracks ], density: 0.05, areas: [ room-6 ], nearWalls: 0.7, seed: 1 }
+      - { assets: [ decal-papers, decal-cracks ], density: 0.05, areas: [ room-2, room-3 ], nearWalls: 0.7, seed: 2 }
+      - { assets: [ decal-cracks, decal-wax ], density: 0.05, areas: [ room-4 ], nearWalls: 0.7, seed: 3 }
+      - { assets: [ decal-straw, decal-debris ], density: 0.05, areas: [ room-1 ], nearWalls: 0.7, seed: 4 }
+      - { assets: [ decal-debris, decal-papers ], density: 0.05, areas: [ room-5 ], nearWalls: 0.7, seed: 5 }
+      - { assets: [ decal-debris, decal-moss, decal-puddle ], density: 0.05, areas: [ corridors ], nearWalls: 0.7, seed: 99 }
+    props:
+      - { id: room-1-crate-1, asset: crate, at: [ 9.94, 17.06 ] }
+      - { id: room-1-crate-2, asset: crate, at: [ 3.06, 17.06 ] }
+      - { id: room-1-crate-3, asset: crate, at: [ 3.06, 22.94 ], flip: true }
+      - { id: room-1-crate-4, asset: crate, at: [ 7.94, 17.06 ], flip: true }
+      - { id: room-1-crate-5, asset: crate, at: [ 9.94, 22.94 ] }
+      - { id: room-1-sack-pile-1, asset: sack-pile, at: [ 5, 22.94 ], rot: 180 }
+      - { id: room-1-barrel-1, asset: barrel, at: [ 6, 17.06 ] }
+      - { id: room-1-barrel-2, asset: barrel, at: [ 8, 22.94 ], rot: 180, flip: true }
+      - { id: room-2-bookshelf-1, asset: bookshelf, at: [ 13, 22.94 ], rot: 180 }
+      - { id: room-2-bookshelf-2, asset: bookshelf, at: [ 13, 17.06 ] }
+      - { id: room-2-archive-cabinet-1, asset: archive-cabinet, at: [ 16, 22.94 ], rot: 180, flip: true }
+      - { id: room-3-bookshelf-1, asset: bookshelf, at: [ 7, 3.06 ], flip: true }
+      - { id: room-3-bookshelf-2, asset: bookshelf, at: [ 8, 11.94 ], rot: 180, flip: true }
+      - { id: room-3-bookshelf-3, asset: bookshelf, at: [ 4.06, 3 ], rot: 270 }
+      - { id: room-3-bookshelf-4, asset: bookshelf, at: [ 4, 11.94 ], rot: 180 }
+      - { id: room-3-archive-cabinet-1, asset: archive-cabinet, at: [ 4.06, 8 ], rot: 270 }
+      - { id: room-3-desk-1, asset: desk, at: [ 5.5, 6 ], flip: true }
+      - { id: room-3-desk-2, asset: desk, at: [ 6.5, 4.5 ] }
+      - { id: room-3-chair-1, asset: chair, at: [ 5.5, 8.5 ] }
+      - { id: room-3-chair-2, asset: chair, at: [ 6, 10.5 ], flip: true }
+      - { id: room-4-altar-1, asset: altar, at: [ 24.06, 3 ], rot: 270, flip: true }
+      - { id: room-4-statue-1, asset: statue, at: [ 26.06, 2.06 ] }
+      - { id: room-4-pillar-1, asset: pillar, at: [ 28, 3.5 ] }
+      - { id: room-4-pillar-2, asset: pillar, at: [ 25.5, 4.5 ] }
+      - { id: room-4-brazier-1, asset: brazier, at: [ 25, 6 ], flip: true }
+      - { id: room-4-brazier-2, asset: brazier, at: [ 28.5, 5 ], flip: true }
+      - { id: room-5-weapon-rack-1, asset: weapon-rack, at: [ 27, 22.94 ], rot: 180, flip: true }
+      - { id: room-5-bed-1, asset: bed, at: [ 26.06, 17 ], rot: 270, flip: true }
+      - { id: room-5-bed-2, asset: bed, at: [ 30, 14.06 ] }
+      - { id: room-5-table-long-1, asset: table-long, at: [ 28.5, 17 ], flip: true }
+      - { id: room-5-chest-1, asset: chest, at: [ 31.94, 22.94 ] }
+      - { id: room-5-chest-2, asset: chest, at: [ 29.94, 22.94 ] }
+      - { id: room-6-forge, asset: fa-forge-lit-stone-volcanic-large-circle-a1-3x3, at: [ 18, 7 ] }
+      - { id: room-6-trough, asset: fa-trough-wood-dark-water-a-2x1, at: [ 16, 7 ] }
+      - { id: room-6-anvil, asset: fa-anvil-metal-gray-a1-1x1, at: [ 17, 10 ] }
+      - { id: room-6-bench, asset: fa-table-rectangle-wood-dark-filled-a1-2x1, at: [ 18, 13 ] }
+      - { id: room-6-barrel, asset: barrel, at: [ 14, 7 ] }
+      - { id: room-6-crate, asset: crate, at: [ 18, 11 ] }
+      - { id: damper-lever, asset: lever, at: [ 20, 13 ] }

@@ -1,5 +1,6 @@
 // Автоматические проверки «Стандарта карты v1» по разрешённой модели.
 import { crossedEdge, edgeCells, edgeKey, parseEdge, pointInPolygon, type Pt } from "../geometry/grid.ts";
+import { validateV2 } from "./v2.ts";
 import { COVER_RANK, MOVE_BLOCKING, secretSlide, type EdgeInfo, type ResolvedArea, type ResolvedLevel, type ResolvedMap, type ResolvedProp } from "../spec/resolve.ts";
 import type { IssueList } from "./issues.ts";
 import { compositePart } from "../library/composite.ts";
@@ -64,6 +65,7 @@ export function validateMap(map: ResolvedMap): ValidationReport {
   }
 
   for (const level of map.levels) levels.push(validateLevel(map, level, issues));
+  validateV2(map, issues, levels);
 
   return {
     levels,
@@ -91,9 +93,12 @@ function validateLevel(map: ResolvedMap, level: ResolvedLevel, issues: IssueList
 
   checkDoors(map, level, issues, width, walkable, lane);
   const reachableCells = checkReachability(map, level, issues, walkable, lane);
-  checkRooms(level, issues, walkable);
+  // Улицы поселения, глобальная карта и сцена-иллюстрация — не комнаты: проверки обстановки к ним не относятся.
+  const scale = map.spec.scale;
+  const outdoor = (a: { spec: { kind: string } }) => a.spec.kind === "corridor" || scale === "overland" || scale === "theater" || (scale === "settlement" && a.spec.kind === "yard");
+  checkRooms(level, issues, walkable, outdoor);
   checkSecrets(level, issues, floor, walkable);
-  checkDesign(level, issues, lane);
+  checkDesign(level, issues, lane, outdoor);
 
   if (map.spec.spawn && level.id === routeLevel) {
     const [sx, sy, sw, sh] = map.spec.spawn;
@@ -237,7 +242,7 @@ function checkDoors(map: ResolvedMap, level: ResolvedLevel, issues: IssueList, w
   }
 }
 
-function bfs(level: ResolvedLevel, starts: Pt[], walkable: (x: number, y: number) => boolean, mode: { open: true } | { open: false; closed: Set<number> }) {
+export function bfs(level: ResolvedLevel, starts: Pt[], walkable: (x: number, y: number) => boolean, mode: { open: true } | { open: false; closed: Set<number> }) {
   const { cols } = level;
   const seen = new Uint8Array(level.cols * level.rows);
   const queue: number[] = [];
@@ -261,10 +266,19 @@ function bfs(level: ResolvedLevel, starts: Pt[], walkable: (x: number, y: number
 function checkReachability(map: ResolvedMap, level: ResolvedLevel, issues: IssueList, walkable: (x: number, y: number) => boolean, lane?: LaneResult): number {
   const where = { level: level.id };
   let starts = insideCells(level, level.entrance);
-  if (!starts.length && map.spec.spawn) {
+  const routeLevel = map.spec.route.level ?? map.spec.levels[0].id;
+  if (!starts.length && map.spec.spawn && level.id === routeLevel) {
     const [sx, sy] = map.spec.spawn;
     starts = [[sx, sy]];
   }
+  // Этаж, куда попадают по лестнице или переходом: оттуда и считаем достижимость.
+  const cellsOfRect = (r: readonly number[]) => {
+    const out: Pt[] = [];
+    for (let y = Math.floor(r[1]); y < Math.ceil(r[1] + r[3]); y++) for (let x = Math.floor(r[0]); x < Math.ceil(r[0] + r[2]); x++) if (walkable(x, y)) out.push([x, y]);
+    return out;
+  };
+  for (const st of map.stairs) if (st.levels.includes(level.id)) starts.push(...cellsOfRect(st.rect));
+  for (const p of level.portals) starts.push(...cellsOfRect(p.arrive));
   if (!starts.length) {
     const first = level.areas.find((a) => a.cells.some((c) => !level.blocked[c]));
     const c = first?.cells.find((cc) => !level.blocked[cc]);
@@ -381,9 +395,9 @@ export function isCombatArea(area: ResolvedArea): boolean {
 }
 
 /** Обстановка комнат (I1) и укрытия в боевых (C1–C3). */
-function checkRooms(level: ResolvedLevel, issues: IssueList, walkable: (x: number, y: number) => boolean) {
+function checkRooms(level: ResolvedLevel, issues: IssueList, walkable: (x: number, y: number) => boolean, skip: (a: ResolvedLevel["areas"][number]) => boolean) {
   for (const area of level.areas) {
-    if (area.spec.kind === "corridor") continue;
+    if (skip(area)) continue;
     const where = { level: level.id, at: [area.bbox[0], area.bbox[1]] as Pt };
     const name = area.spec.name ?? area.spec.id;
     const inside = level.props.filter((p) => areaAtPoint(level, p.center[0], p.center[1]) === area.index);
@@ -438,15 +452,17 @@ const inside = (pt: Pt, b: ResolvedProp["box"]) => pt[0] > b[0] && pt[0] < b[0] 
  * Дизайн интерьера (D1–D4): мебель стоит группами и у стен, мелочь — кучками или на мебели, у комнаты есть главный предмет,
  * в мирных комнатах нет больших пустых пятен. Укрытия боевых комнат, плиты головоломок и трудная местность не проверяются.
  */
-function checkDesign(level: ResolvedLevel, issues: IssueList, lane?: LaneResult) {
+function checkDesign(level: ResolvedLevel, issues: IssueList, lane: LaneResult | undefined, skip: (a: ResolvedLevel["areas"][number]) => boolean) {
   const gameplay = [
     ...level.puzzles.flatMap((p) => p.plates.map((pl) => pl.rect)),
     ...level.traps.map((t) => t.rect)
   ];
-  const onGameplay = (p: ResolvedProp) => gameplay.some(([x, y, w, h]) => inside(p.center, [x - 0.2, y - 0.2, w + 0.4, h + 0.4]));
+  // Предмет-носитель механизма (рычаг, ворот) — игровой объект: одиночная деталь здесь задумана.
+  const mechanismProps = new Set((level.mechanisms ?? []).map((m) => m.prop).filter(Boolean));
+  const onGameplay = (p: ResolvedProp) => mechanismProps.has(p.id) || gameplay.some(([x, y, w, h]) => inside(p.center, [x - 0.2, y - 0.2, w + 0.4, h + 0.4]));
   const name = (p: ResolvedProp) => p.spec.label ? `«${p.spec.label.slice(0, 40)}»` : p.id;
   for (const area of level.areas) {
-    if (area.spec.kind === "corridor") continue;
+    if (skip(area)) continue;
     const combat = isCombatArea(area);
     const where = (at: Pt) => ({ level: level.id, at });
     const props = level.props.filter((p) => areaAtPoint(level, p.center[0], p.center[1]) === area.index);

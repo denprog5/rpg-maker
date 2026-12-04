@@ -105,6 +105,8 @@ export type GenEntry = z.infer<typeof GenEntry>;
 export const PackSpec = z.object({
   id: z.string(),
   name: z.string(),
+  /** Пак-родитель: жанр меняет облик (полы, стены, свет, стиль, звук), остальное наследует (loadPack сливает). */
+  extends: z.string().optional(),
   /** Пикселей на клетку в хранимых ассетах. */
   ppc: z.number().int().positive().default(200),
   light: z.object({
@@ -141,6 +143,11 @@ export const PackSpec = z.object({
   sets: z.record(z.string(), FurnitureSet).default({}),
   /** Свои типы помещений для автомебели (дополняют и переопределяют встроенные crypt, tavern …). */
   themes: z.record(z.string(), ThemeSpec).default({}),
+  /**
+   * Звук комнат по умолчанию: theme или тег function комнаты → петля. Путь в Data Foundry (звуки с понятной
+   * лицензией кладёт владелец), комната может заменить его своим sound или выключить: sound: none.
+   */
+  sounds: z.record(z.string(), z.object({ src: z.string(), volume: z.number().min(0).max(1).default(0.35) })).default({}),
   materials: z.record(z.string(), Material),
   walls: z.record(z.string(), WallStyle),
   defaultWall: z.string(),
@@ -211,11 +218,36 @@ export function libraryRoot(root = process.cwd()): string {
   return resolve(root, "library");
 }
 
-export function loadPack(id: string, root = process.cwd()): Pack {
-  const dir = join(libraryRoot(root), id);
+/**
+ * Пак-жанр поверх другого (extends): словари (материалы, стены, свет, двери, наборы, темы, звуки, замены) и разделы
+ * облика сливаются по ключам, generate — по id, библиотеки складываются. Ассеты родителя видны наследнику.
+ */
+export function mergePackRaw(parent: Record<string, any>, child: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = { ...parent, ...child };
+  for (const k of ["materials", "walls", "lights", "doors", "sets", "themes", "sounds", "aliases", "light", "grade", "void", "ink", "style"]) {
+    if (parent[k] || child[k]) out[k] = { ...(parent[k] ?? {}), ...(child[k] ?? {}) };
+  }
+  const own = new Set((child.generate ?? []).map((e: { id: string }) => e.id));
+  out.generate = [...(parent.generate ?? []).filter((e: { id: string }) => !own.has(e.id)), ...(child.generate ?? [])];
+  out.libraries = [...new Set([...(parent.libraries ?? []), ...(child.libraries ?? [])])];
+  return out;
+}
+
+function readPackRaw(libRoot: string, id: string, depth = 0): Record<string, any> {
+  const dir = join(libRoot, id);
   const file = join(dir, "pack.yaml");
   if (!existsSync(file)) throw new Error(`Стиль-пак не найден: ${file}`);
-  const raw = parseYaml(readFileSync(file, "utf8")) ?? {};
+  let raw = parseYaml(readFileSync(file, "utf8")) ?? {};
+  if (raw.extends) {
+    if (depth > 3) throw new Error(`Слишком длинная цепочка extends у пака ${id}`);
+    raw = { ...mergePackRaw(readPackRaw(libRoot, raw.extends, depth + 1), raw), id: raw.id, name: raw.name, extends: raw.extends };
+  }
+  return raw;
+}
+
+export function loadPack(id: string, root = process.cwd()): Pack {
+  const dir = join(libraryRoot(root), id);
+  const raw = readPackRaw(libraryRoot(root), id);
   // pack.local.yaml (вне Git) дополняет пак ассетами личных карт: generate и aliases.
   const localFile = join(dir, "pack.local.yaml");
   if (existsSync(localFile)) {
@@ -284,6 +316,13 @@ export function packFromSpec(spec: PackSpec, dir: string): Pack {
   const assets = new Map<string, AssetMeta>();
   const files = new Map<string, string>();
   readAssetDir(join(dir, "assets"), assets, files, true);
+  // Пак-жанр видит ассеты родителя (и его родителя): свои важнее.
+  for (let parent = spec.extends, depth = 0; parent && depth < 4; depth++) {
+    const parentDir = resolve(dir, "..", parent);
+    readAssetDir(join(parentDir, "assets"), assets, files, false);
+    const file = join(parentDir, "pack.yaml");
+    parent = existsSync(file) ? (parseYaml(readFileSync(file, "utf8")) ?? {}).extends : undefined;
+  }
   const own = new Map(assets);
   const libraryOf = new Map<string, string>();
   for (const lib of spec.libraries) {
@@ -353,9 +392,8 @@ export function packFromSpec(spec: PackSpec, dir: string): Pack {
     libraryOf,
     exclusive,
     assetPath: (assetId: string) => {
-      const mine = own.get(assetId);
-      if (mine) return join(dir, "assets", mine.file);
-      const file = files.get(assetId);
+      // Свой ассет — из files: у пака-жанра часть «своих» лежит в папке родителя.
+      const file = files.get(assetId) ?? (own.get(assetId) ? join(dir, "assets", own.get(assetId)!.file) : undefined);
       if (!file) throw new Error(`Ассет ${assetId} не найден в паке ${spec.id}`);
       return file;
     },

@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../schemas/pack.schema.json
+# Пак-жанр «Стимпанк: литейная» (этап 8 плана v2): второй жанр поверх «Тёмного подземелья».
+# Генерации нет: полы, стены и предметы — Forgotten Adventures (библиотека fa, наследуется от родителя).
+# Роли материалов те же, что у родителя (slate — главный пол, oak — мастерские, cobble — проходы), поэтому генераторы,
+# темы обстановки и наборы мебели работают без правок; меняются текстуры, свет, цвет и стиль.
+id: iron-works
+name: "Стимпанк: литейная"
+extends: dark-dungeon
+
+grade:
+  brightness: 0.95
+  saturation: 0.82
+  tint: "#1d2226"
+  tintStrength: 0.1
+  vignette: 0.3
+
+void:
+  texture: fa-metal-floor-03-a1
+  brightness: 0.4
+  tileCells: 4
+
+materials:
+  slate:     { texture: fa-metal-square-panels-01-a1,     tileCells: 4, brightness: 0.9 }
+  oak:       { texture: fa-metal-rectangle-panels-04-b1,  tileCells: 4, brightness: 0.85, saturation: 0.8 }
+  bluestone: { texture: fa-metal-hexagon-panels-02-a1,    tileCells: 4, brightness: 0.85 }
+  limestone: { texture: fa-metal-floor-05-b1,             tileCells: 4, brightness: 0.8 }
+  cobble:    { texture: fa-metal-square-panels-02-e1,     tileCells: 4, brightness: 0.85 }
+  dirt:      { texture: fa-brick-floor-01-d1,             tileCells: 4, brightness: 0.85 }
+  steel:     { texture: fa-metal-floor-01-a1,             tileCells: 4, brightness: 0.95 }
+
+walls:
+  stone:  { texture: fa-corrugated-metal-gray-c1,  brightness: 0.8,  inner: 0.12, outer: 0.36, partition: 0.15, post: 0.42, postEvery: 4 }
+  timber: { texture: fa-corrugated-metal-rusty-b1, brightness: 0.85, inner: 0.1,  outer: 0.3,  partition: 0.12, post: 0.34 }
+
+# Газовые рожки вместо факелов: холодный белый свет, ровнее пламени; горн — оранжевый.
+lights:
+  candle:  { dim: 3, bright: 1,   color: "#f3e6c0", alpha: 0.3,  luminosity: 0.45, animation: { type: torch, speed: 2, intensity: 1 }, glow: 0.14, glowRadius: 1.4 }
+  torch:   { dim: 6, bright: 2.5, color: "#e9f2d8", alpha: 0.35, luminosity: 0.5,  animation: { type: flame, speed: 2, intensity: 2 }, glow: 0.18, glowRadius: 2.4 }
+  lamp:    { dim: 5, bright: 2,   color: "#dfeccc", alpha: 0.32, luminosity: 0.5,  glow: 0.16, glowRadius: 2 }
+  brazier: { dim: 8, bright: 3,   color: "#ff7a2a", alpha: 0.5,  luminosity: 0.6,  animation: { type: torch, speed: 5, intensity: 7 }, glow: 0.3, glowRadius: 3 }
+
+doors:
+  wood:  { texture: canvas/doors/large/Portcullis_Metal_Rusty_A_2x1.webp, animation: ascend, double: false, sound: slidingMetalHeavy }
+  stone: { texture: canvas/doors/small/Door_Metal_Gray_E1_1x1.webp, animation: slide, double: false, sound: metal }
+
+aliases:
+  # Предметы эпохи: рычаги, шестерни, часовой механизм вместо статуй и алтарей родителя.
+  statue: fa-cog-metal-brass-inner-giant-a1-7x7
+  lever: fa-lever-metal-brass-a1-1x1
+
+# Звук комнат по теме наследуется из dark-dungeon (огонь PSFX у мастерской-горна). Свои звуки — пути в Data Foundry.
+sounds: {}
+
+style:
+  prompt: >-
+    hand-painted steampunk industrial tabletop battlemap asset, strict top-down orthographic view looking straight down at 90 degrees,
+    riveted iron, brass fittings, soot and oil stains, cold gaslight with warm furnace highlights, muted steel palette,
+    crisp detailed materials, realistic proportions, readable silhouette at small size

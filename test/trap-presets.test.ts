@@ -11,6 +11,8 @@ import { validateMap } from "../src/validate/validate.ts";
 import { rpgmPushToken } from "../foundry-module/rpg-maker-bridge/scripts/trap-fx.mjs";
 // @ts-expect-error — модуль Foundry без типов
 import { onSaveMessage, onTrapFired, regionBounds } from "../foundry-module/rpg-maker-bridge/scripts/traps.mjs";
+// @ts-expect-error — модуль Foundry без типов
+import { onTrap } from "../foundry-module/rpg-maker-bridge/scripts/game.mjs";
 import { testPack, twoRooms } from "./helpers.ts";
 
 const pack = testPack();
@@ -100,7 +102,11 @@ describe("ловушки DAS из пресетов", () => {
 /** Клиент Foundry для скриптов ядра и моста: токены с позициями, КД, стены по оси x = wallX. */
 function world({ dice = 10, save = 5, wallX = Infinity }: { dice?: number; save?: number; wallX?: number } = {}) {
   const log = { messages: [] as Record<string, any>[], damage: [] as unknown[], statuses: [] as string[], moved: [] as unknown[] };
-  const scene: Record<string, any> = { grid: { size: 100 }, dimensions: { width: 2200, height: 1000 }, getFlag: () => undefined, setFlag: async () => {} };
+  const flags: Record<string, Record<string, unknown>> = {};
+  const scene: Record<string, any> = {
+    grid: { size: 100 }, dimensions: { width: 2200, height: 1000 },
+    getFlag: (s: string, k: string) => flags[s]?.[k], setFlag: async (s: string, k: string, v: unknown) => { (flags[s] ??= {})[k] = v; }, unsetFlag: async (s: string, k: string) => { delete flags[s]?.[k]; }
+  };
   const token = (name: string, x: number, y: number, ac = 12) => {
     const hp = { value: 30 };
     const doc: Record<string, any> = {
@@ -120,7 +126,7 @@ function world({ dice = 10, save = 5, wallX = Infinity }: { dice?: number; save?
   const self = { isSelf: true, isGM: true, id: "gm" };
   Object.assign(globalThis, {
     window: globalThis,
-    game: { users: Object.assign([self], { activeGM: self }), i18n: { localize: (s: string) => s }, scenes: { get: () => scene } },
+    game: { users: Object.assign([self], { activeGM: self }), i18n: { localize: (s: string) => s }, scenes: { get: () => scene }, settings: { get: () => 0 }, actors: [] },
     canvas: { scene },
     foundry: { utils: { deepClone: structuredClone, escapeHTML: (s: string) => s } },
     CONST: { REGION_VISIBILITY: { ALWAYS: 2 } },
@@ -131,17 +137,16 @@ function world({ dice = 10, save = 5, wallX = Infinity }: { dice?: number; save?
     ChatMessage: { create: async (m: Record<string, any>) => { log.messages.push(m); return m; } },
     Roll: class { total = dice; constructor(public formula: string) {} async evaluate() { return this; } }
   });
-  const run = async (source: string, tok: Record<string, any>) => {
+  const run = async (T: Record<string, any>, tok: Record<string, any>) => {
     const region = { visibility: 0, behaviors: [], update: async () => {}, updateEmbeddedDocuments: async () => {} };
-    const fn = new (Object.getPrototypeOf(async () => {}).constructor)("scene", "region", "behavior", "event", `{${source}\n}`);
-    await fn(scene, region, {}, { user: self, data: { token: tok } });
+    await onTrap(T, { scene, region, event: { user: self, data: { token: tok } } });
   };
   return { log, scene, token, run };
 }
 
-const trapSource = (regions: Region[], name: string) => regions.find((r) => r.name === `Ловушка: ${name}`)!.behaviors.find((b) => b.type === "executeScript")!.system.source as string;
+const trapSource = (regions: Region[], name: string) => regions.find((r) => r.name === `Ловушка: ${name}`)!.behaviors.find((b) => b.type === "rpg-maker-bridge.trap")!.system;
 
-describe("запасные скрипты ядра из пресетов", () => {
+describe("ловушки моста из пресетов", () => {
   it("стрела: атака по КД — попадание ранит, промах нет", async () => {
     const { map, level } = build([{ id: "ar", name: "Стрела", preset: "arrow", rect: [17, 4, 1, 1], source: [21.5, 4.5] }]);
     const src = trapSource(gameplayRegions(map, level, ids) as unknown as Region[], "Стрела");

@@ -83,6 +83,60 @@ export const THEMES: Record<string, Theme> = {
     ],
     scatter: ["decal-debris", "decal-papers"]
   },
+  // Комнаты зданий поселения (rpgm gen building / settlement). Ассеты — по id и тегам: чего нет в паке, то пропускается.
+  hall: {
+    id: "hall", names: ["Горница", "Зал", "Приёмная"], floor: "oak", light: "candle",
+    furniture: [
+      { asset: "#table", count: [1, 1], place: "center" },
+      { asset: "bench", count: [0, 2], place: "wall" },
+      { asset: "#hearth", count: [0, 1], place: "wall" },
+      { asset: "chest", count: [0, 1], place: "corner" },
+      { asset: "rug", count: [0, 1], place: "center" }
+    ],
+    scatter: ["decal-straw"]
+  },
+  kitchen: {
+    id: "kitchen", names: ["Кухня", "Стряпная"], floor: "slate", light: "brazier",
+    furniture: [
+      { asset: "#hearth", count: [1, 1], place: "wall" },
+      { asset: "#table", count: [1, 1], place: "center" },
+      { asset: "barrel", count: [1, 2], place: "corner" },
+      { asset: "sack-pile", count: [0, 1], place: "wall" },
+      { asset: "#shelf", count: [0, 1], place: "wall" }
+    ],
+    scatter: ["decal-straw", "decal-debris"]
+  },
+  bedroom: {
+    id: "bedroom", names: ["Спальня", "Комната", "Опочивальня"], floor: "wood", light: "candle",
+    furniture: [
+      { asset: "bed", count: [1, 2], place: "wall" },
+      { asset: "chest", count: [1, 1], place: "corner" },
+      { asset: "#wardrobe", count: [0, 1], place: "wall" },
+      { asset: "rug", count: [0, 1], place: "center" }
+    ],
+    scatter: ["decal-straw"]
+  },
+  workshop: {
+    id: "workshop", names: ["Мастерская", "Кузня"], floor: "cobble", light: "brazier",
+    furniture: [
+      { asset: "#anvil", count: [1, 1], place: "center" },
+      { asset: "#forge", count: [0, 1], place: "wall" },
+      { asset: "#workbench", count: [1, 2], place: "wall" },
+      { asset: "weapon-rack", count: [0, 1], place: "wall" },
+      { asset: "barrel", count: [0, 2], place: "corner" }
+    ],
+    scatter: ["decal-debris", "decal-cracks"]
+  },
+  shop: {
+    id: "shop", names: ["Лавка", "Торговый зал"], floor: "oak", light: "lamp",
+    furniture: [
+      { asset: "#counter", count: [1, 1], place: "wall" },
+      { asset: "#shelf", count: [1, 3], place: "wall" },
+      { asset: "crate", count: [1, 3], place: "corner" },
+      { asset: "barrel", count: [0, 2], place: "corner" }
+    ],
+    scatter: ["decal-papers", "decal-straw"]
+  },
   cave: {
     id: "cave", names: ["Пещера", "Грот"], floor: "dirt", light: "torch",
     furniture: [
@@ -102,10 +156,13 @@ export function themesFor(pack?: Pack): Record<string, Theme> {
   return { ...THEMES, ...own };
 }
 
+/** Темы, которые берутся только по явному theme: по материалу пола их не угадать. */
+const EXPLICIT_ONLY = new Set(["cave", "hall", "kitchen", "bedroom", "workshop", "shop"]);
+
 /** Тип по явному полю, затем по материалу пола. */
 export function themeOf(area: { theme?: string; floor: string; kind?: string }, pack?: Pack): Theme | undefined {
   const themes = themesFor(pack);
   if (area.theme && themes[area.theme]) return themes[area.theme];
   if (area.kind && area.kind !== "room") return undefined;
-  return Object.values(themes).find((t) => t.floor === area.floor && t.id !== "cave");
+  return Object.values(themes).find((t) => t.floor === area.floor && !EXPLICIT_ONLY.has(t.id));
 }

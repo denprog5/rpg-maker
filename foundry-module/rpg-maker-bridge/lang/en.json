@@ -1,0 +1,224 @@
+{
+  "TYPES": {
+    "RegionBehavior": {
+      "rpg-maker-bridge": {
+        "plate": "Puzzle plate or lever",
+        "search": "Hidden cache search",
+        "trap": "rpg-maker trap",
+        "trapAlert": "Trap awareness ring",
+        "portal": "Map transition",
+        "mechanism": "Mechanism",
+        "hazard": "Hazard zone"
+      }
+    }
+  },
+  "RPGM": {
+    "BEHAVIOR": {
+      "plate": {
+        "FIELDS": {
+          "puzzle": {
+            "label": "puzzle"
+          },
+          "plate": {
+            "label": "plate"
+          },
+          "label": {
+            "label": "label"
+          },
+          "use": {
+            "label": "use"
+          }
+        }
+      },
+      "search": {
+        "FIELDS": {
+          "puzzle": {
+            "label": "puzzle"
+          },
+          "dc": {
+            "label": "dc"
+          },
+          "skill": {
+            "label": "skill"
+          },
+          "walls": {
+            "label": "walls"
+          }
+        }
+      },
+      "trap": {
+        "FIELDS": {
+          "trap": {
+            "label": "trap"
+          },
+          "name": {
+            "label": "name"
+          },
+          "text": {
+            "label": "text"
+          },
+          "mode": {
+            "label": "mode"
+          },
+          "ability": {
+            "label": "ability"
+          },
+          "dc": {
+            "label": "dc"
+          },
+          "bonus": {
+            "label": "bonus"
+          },
+          "damage": {
+            "label": "damage"
+          },
+          "half": {
+            "label": "half"
+          },
+          "status": {
+            "label": "status"
+          },
+          "once": {
+            "label": "once"
+          },
+          "push": {
+            "label": "push"
+          },
+          "severity": {
+            "label": "severity"
+          },
+          "preset": {
+            "label": "preset"
+          },
+          "fx": {
+            "label": "fx"
+          },
+          "from": {
+            "label": "from"
+          },
+          "pushFrom": {
+            "label": "pushFrom"
+          },
+          "plate": {
+            "label": "plate"
+          },
+          "area": {
+            "label": "area"
+          },
+          "wide": {
+            "label": "wide"
+          },
+          "drop": {
+            "label": "drop"
+          }
+        }
+      },
+      "trapAlert": {
+        "FIELDS": {
+          "trap": {
+            "label": "trap"
+          },
+          "region": {
+            "label": "region"
+          },
+          "name": {
+            "label": "name"
+          },
+          "detect": {
+            "label": "detect"
+          },
+          "disarmDc": {
+            "label": "disarmDc"
+          },
+          "clue": {
+            "label": "clue"
+          }
+        }
+      },
+      "portal": {
+        "FIELDS": {
+          "portal": {
+            "label": "portal"
+          },
+          "kind": {
+            "label": "kind"
+          },
+          "mode": {
+            "label": "mode"
+          },
+          "ask": {
+            "label": "ask"
+          },
+          "oneWay": {
+            "label": "oneWay"
+          },
+          "lock": {
+            "label": "lock"
+          },
+          "destination": {
+            "label": "destination"
+          },
+          "link": {
+            "label": "link"
+          },
+          "scene": {
+            "label": "scene"
+          }
+        }
+      },
+      "mechanism": {
+        "FIELDS": {
+          "mechanism": {
+            "label": "mechanism"
+          },
+          "kind": {
+            "label": "kind"
+          },
+          "use": {
+            "label": "use"
+          },
+          "item": {
+            "label": "item"
+          },
+          "states": {
+            "label": "states"
+          },
+          "initial": {
+            "label": "initial"
+          },
+          "cycle": {
+            "label": "cycle"
+          },
+          "reach": {
+            "label": "reach"
+          },
+          "label": {
+            "label": "label"
+          },
+          "check": {
+            "label": "check"
+          }
+        }
+      },
+      "hazard": {
+        "FIELDS": {
+          "hazard": {
+            "label": "hazard"
+          },
+          "preset": {
+            "label": "preset"
+          },
+          "severity": {
+            "label": "severity"
+          },
+          "once": {
+            "label": "once"
+          },
+          "text": {
+            "label": "text"
+          }
+        }
+      }
+    }
+  }
+}

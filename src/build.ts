@@ -13,6 +13,10 @@ import { checkPreview, gridPreview, openingsSheet, roomsSheet, scaleCanvas } fro
 import { renderLevel } from "./render/render.ts";
 import { loadSpecFile, resolveMap, type ResolvedMap } from "./spec/resolve.ts";
 import { validateMap, type ValidationReport } from "./validate/validate.ts";
+import { checkLeaks } from "./validate/v2.ts";
+import { buildBrief } from "./brief/brief.ts";
+import { roofRect, type TileTextures } from "./export/mechanics.ts";
+import { renderRoof, renderTile } from "./render/tiles.ts";
 
 export interface BuildOptions {
   root?: string;
@@ -99,7 +103,7 @@ export async function buildMap(specPath: string, options: BuildOptions = {}): Pr
   for (const level of map.levels) {
     const lane = report.levels.find((l) => l.level === level.id)?.lane;
     if (options.render === false) continue;
-    const result = await renderLevel(map, level, { lane: lane?.cells, transparentVoid: level.index > 0 });
+    const result = await renderLevel(map, level, { lane: lane?.cells, transparentVoid: level.index > 0, mapDir: dirname(specPath) });
     canvases.set(level.id, result);
     for (const p of level.props) usedAssets.add(p.spec.asset);
     for (const d of result.decals) usedAssets.add(d.asset);
@@ -123,13 +127,44 @@ export async function buildMap(specPath: string, options: BuildOptions = {}): Pr
     }
   }
 
+  // Тайлы из ассетов и крыши: отдельные картинки, в сцене — тайлы над этажом.
+  const tileTextures: TileTextures = {};
+  if (options.render !== false) {
+    for (const level of map.levels) {
+      const put = async (key: string, canvas: Awaited<ReturnType<typeof renderTile>>) => {
+        if (!canvas) return;
+        const webp = await canvas.encode("webp", 88);
+        hasher.update(webp);
+        const name = `${id}-${level.id}-t${createHash("sha256").update(webp).digest("hex").slice(0, 10)}.webp`;
+        if (!files.includes(name)) write(name, webp);
+        (tileTextures[level.id] ??= {})[key] = `assets/maps/${id}/${name}`;
+      };
+      for (const t of level.tiles) {
+        if (t.src) continue;
+        const canvas = await renderTile(map, t);
+        if (!canvas) map.issues.warn("A1", `Тайл ${t.id}: нет картинки ассета ${t.asset}`, { level: level.id });
+        await put(t.id, canvas);
+      }
+      for (const roof of level.roofs) {
+        const r = roofRect(level, roof);
+        if (r) await put(roof.id, await renderRoof(map, roof, r));
+      }
+    }
+  }
+
   const routes: Record<string, { width: number; path: [number, number][] }> = {};
   for (const l of report.levels) if (l.lane?.found) routes[l.level] = { width: l.lane.width, path: l.lane.path };
-  const draft = exportFoundryScene(map, { backgrounds, buildHash: "", routes, secretTextures });
+  const draft = exportFoundryScene(map, { backgrounds, buildHash: "", routes, secretTextures, tileTextures });
   hasher.update(JSON.stringify(draft));
   const buildHash = hasher.digest("hex").slice(0, 12);
-  const scene = exportFoundryScene(map, { backgrounds, buildHash, routes, secretTextures });
-  write("scene.json", JSON.stringify(scene, null, 2) + "\n");
+  const scene = exportFoundryScene(map, { backgrounds, buildHash, routes, secretTextures, tileTextures });
+  const sceneText = JSON.stringify(scene, null, 2) + "\n";
+  write("scene.json", sceneText);
+  // Сводка для ИИ-мастера: открытая (рядом с манифестом) и тайная (только в папке ГМа на сервере).
+  const brief = buildBrief(map, buildHash);
+  const briefText = JSON.stringify(brief.open, null, 2) + "\n";
+  write("gm-brief.json", briefText);
+  write("gm-brief.secret.json", JSON.stringify(brief.secret, null, 2) + "\n");
   const journal = exportJournal(map);
   write("journal.json", JSON.stringify(journal, null, 2) + "\n");
   const trapActors = exportTraps(map);
@@ -185,13 +220,16 @@ export async function buildMap(specPath: string, options: BuildOptions = {}): Pr
   // Текстовый план комнат — для разбора расстановки без картинок (то же, что rpgm describe).
   write("rooms.txt", formatRooms(describeRooms(map, new Map(report.levels.map((l) => [l.level, l.lane])))));
 
+  // T2: ни одна тайная строка не ушла игрокам — ни в сцену, ни в открытую сводку.
+  checkLeaks(map, map.issues, { "scene.json": sceneText, "gm-brief.json": briefText });
   const finalReport = { ...report, errors: map.issues.errors.length, warnings: map.issues.items.filter((i) => i.severity === "warn").length };
   const sources = assetSources(map.pack, usedAssets);
   write("report.md", writeReport(map, finalReport, schema, files, buildHash, sources));
   write("report.json", JSON.stringify({ assets: sources, issues: map.issues.items, levels: finalReport.levels.map((l) => ({ ...l, lane: l.lane && { ...l.lane, cells: l.lane.cells.size } })), schema, buildHash }, null, 2));
   const manifest = {
     id, name: map.spec.name, version: map.spec.version, buildHash,
-    scene: "scene.json", journal: "journal.json", ...(trapActors.length ? { traps: "traps.json" } : {}), backgrounds, files: [...files, "manifest.json"],
+    scene: "scene.json", journal: "journal.json", ...(trapActors.length ? { traps: "traps.json" } : {}), backgrounds,
+    brief: "gm-brief.json", briefSecret: "gm-brief.secret.json", tiles: tileTextures, files: [...files, "manifest.json"],
     builtAt: new Date().toISOString(), source: basename(dirname(specPath)), rooms: roomHashes, review
   };
   write("manifest.json", JSON.stringify(manifest, null, 2));

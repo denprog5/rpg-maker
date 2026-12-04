@@ -1,0 +1,369 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# Сгенерировано: rpgm gen settlement brook-village --size village --seed 4 --river
+id: brook-village
+name: Деревня у Ручья
+version: "1"
+approval: approved
+scale: settlement
+style: dark-dungeon
+grid: { cols: 72, rows: 52, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0, globalLight: true, fog: none }
+ambience:
+  day: { darkness: 0, globalLight: true }
+  night: { darkness: 0.85, globalLight: false, lights: [ lamp-1, lamp-2 ] }
+  start: day
+entrance: { a: [ 0, 24 ], b: [ 0, 28 ] }
+exit: { a: [ 72, 24 ], b: [ 72, 28 ] }
+spawn: [ 1, 24, 3, 3 ]
+route: { width: 3, level: street }
+party: 5
+levels:
+  - id: street
+    name: Улицы
+    elevation: [ 0, 3 ]
+    areas:
+      - { id: road, name: Дорога, kind: yard, floor: dirt, quiet: true, rects: [ [ 34, 3, 4, 18 ], [ 0, 24, 29, 4 ], [ 43, 24, 29, 4 ], [ 34, 31, 4, 18 ] ], openTo: [ square, river, grounds ] }
+      - { id: square, name: Площадь, kind: yard, floor: cobble, quiet: true, rect: [ 29, 21, 14, 10 ], openTo: [ road, river, grounds ] }
+      - { id: river, name: Река, kind: yard, floor: water, quiet: true, rects: [ [ 57, 0, 3, 24 ], [ 57, 28, 3, 24 ] ], openTo: [ road, square, grounds ] }
+      - { id: grounds, name: Дворы, kind: yard, floor: grass, quiet: true, rects: [ [ 0, 0, 57, 2 ], [ 60, 0, 12, 17 ], [ 0, 2, 8, 11 ], [ 18, 2, 39, 1 ], [ 18, 3, 16, 6 ], [ 38, 3, 19, 3 ], [ 38, 6, 1, 15 ], [ 49, 6, 8, 18 ], [ 18, 9, 3, 4 ], [ 33, 9, 1, 12 ], [ 8, 10, 10, 3 ], [ 0, 13, 7, 11 ], [ 19, 13, 2, 11 ], [ 60, 17, 1, 7 ], [ 69, 17, 3, 7 ], [ 39, 18, 10, 3 ], [ 21, 19, 12, 2 ], [ 21, 21, 8, 3 ], [ 43, 21, 6, 3 ], [ 7, 23, 12, 1 ], [ 61, 23, 8, 1 ], [ 0, 28, 29, 1 ], [ 43, 28, 14, 4 ], [ 60, 28, 12, 1 ], [ 0, 29, 7, 23 ], [ 17, 29, 12, 3 ], [ 60, 29, 2, 23 ], [ 70, 29, 2, 23 ], [ 29, 31, 5, 1 ], [ 38, 31, 5, 1 ], [ 17, 32, 4, 8 ], [ 33, 32, 1, 20 ], [ 38, 32, 1, 20 ], [ 49, 32, 8, 20 ], [ 62, 35, 8, 3 ], [ 7, 37, 10, 3 ], [ 7, 40, 1, 12 ], [ 18, 40, 3, 12 ], [ 39, 44, 10, 8 ], [ 62, 44, 8, 8 ], [ 8, 48, 10, 4 ], [ 21, 48, 12, 4 ], [ 34, 49, 4, 3 ] ], openTo: [ road, square, river ] }
+      - { id: tavern-ground-1, name: Общий зал, kind: room, rect: &a16 [ 21, 32, 12, 10 ], floor: oak, theme: tavern, function: [ tavern-hall ], combat: false }
+      - { id: tavern-ground-2, name: Кухня, kind: room, rect: &a17 [ 29, 42, 4, 6 ], floor: slate, theme: kitchen, function: [ kitchen ], combat: false }
+      - { id: tavern-ground-3, name: Кладовая, kind: room, rect: &a18 [ 25, 42, 4, 6 ], floor: dirt, theme: storage, function: &a1 [ storage ], combat: false }
+      - id: tavern-ground-4
+        name: Кладовая
+        kind: room
+        rect: &a19 [ 21, 42, 4, 6 ]
+        floor: dirt
+        theme: storage
+        function: *a1
+        combat: false
+      - { id: smithy-ground-1, name: Кузня, kind: room, rect: [ 39, 32, 6, 12 ], floor: cobble, theme: workshop, function: [ forge ], combat: false }
+      - { id: smithy-ground-2, name: Склад металла, kind: room, rect: [ 45, 32, 4, 12 ], floor: dirt, theme: storage, function: [ storage ], combat: false }
+      - { id: shop-ground-1, name: Торговый зал, kind: room, rect: [ 39, 6, 6, 12 ], floor: oak, theme: shop, function: [ shop ], combat: false }
+      - { id: shop-ground-2, name: Подсобка, kind: room, rect: [ 45, 6, 4, 12 ], floor: dirt, theme: storage, function: [ storage ], combat: false }
+      - { id: shrine-ground-1, name: Святилище, kind: room, rect: [ 26, 9, 7, 10 ], floor: limestone, theme: temple, function: [ shrine ], combat: false }
+      - { id: shrine-ground-2, name: Ризница, kind: room, rect: [ 21, 9, 5, 10 ], floor: bluestone, theme: library, function: [ vestry ], combat: false }
+      - { id: elder-ground-1, name: Горница, kind: room, rect: [ 7, 17, 12, 6 ], floor: oak, theme: hall, function: [ living ], combat: false }
+      - { id: elder-ground-2, name: Кабинет, kind: room, rect: [ 7, 13, 6, 4 ], floor: bluestone, theme: library, function: [ study ], combat: false }
+      - { id: elder-ground-3, name: Кухня, kind: room, rect: [ 13, 13, 6, 4 ], floor: slate, theme: kitchen, function: [ kitchen ], combat: false }
+    openings:
+      - { id: tavern-ground-d1, a: [ 30, 42 ], b: [ 32, 42 ], kind: door }
+      - { id: tavern-ground-d2, a: [ 26, 42 ], b: [ 28, 42 ], kind: door }
+      - { id: tavern-ground-d3, a: [ 22, 42 ], b: [ 24, 42 ], kind: door }
+      - { id: tavern-front, a: [ 33, 36 ], b: [ 33, 38 ], kind: door }
+      - { id: smithy-ground-d1, a: [ 45, 37 ], b: [ 45, 39 ], kind: door }
+      - { id: smithy-front, a: [ 39, 37 ], b: [ 39, 39 ], kind: door }
+      - { id: shop-ground-d1, a: [ 45, 11 ], b: [ 45, 13 ], kind: door }
+      - { id: shop-front, a: [ 39, 11 ], b: [ 39, 13 ], kind: door }
+      - { id: shrine-ground-d1, a: [ 26, 13 ], b: [ 26, 15 ], kind: door }
+      - { id: shrine-front, a: [ 33, 13 ], b: [ 33, 15 ], kind: door }
+      - { id: elder-ground-d1, a: [ 9, 17 ], b: [ 11, 17 ], kind: door }
+      - { id: elder-ground-d2, a: [ 15, 17 ], b: [ 17, 17 ], kind: door }
+      - { id: elder-front, a: [ 12, 23 ], b: [ 14, 23 ], kind: door }
+    lights:
+      - { id: tavern-ground-l1, at: [ 32, 33 ], preset: lamp }
+      - { id: tavern-ground-l2, at: [ 32, 43 ], preset: lamp }
+      - { id: tavern-ground-l3, at: [ 28, 43 ], preset: lamp }
+      - { id: tavern-ground-l4, at: [ 24, 43 ], preset: lamp }
+      - { id: smithy-ground-l1, at: [ 44, 33 ], preset: brazier }
+      - { id: smithy-ground-l2, at: [ 48, 33 ], preset: brazier }
+      - { id: shop-ground-l1, at: [ 44, 7 ], preset: lamp }
+      - { id: shop-ground-l2, at: [ 48, 7 ], preset: lamp }
+      - { id: shrine-ground-l1, at: [ 32, 10 ], preset: candle }
+      - { id: shrine-ground-l2, at: [ 25, 10 ], preset: candle }
+      - { id: elder-ground-l1, at: [ 18, 18 ], preset: candle }
+      - { id: elder-ground-l2, at: [ 12, 14 ], preset: candle }
+      - { id: elder-ground-l3, at: [ 18, 14 ], preset: candle }
+      - { id: lamp-1, at: [ 29.5, 21.5 ], preset: lamp, off: true }
+      - { id: lamp-2, at: [ 42.5, 30.5 ], preset: lamp, off: true }
+    roofs:
+      - { id: tavern-roof, areas: &a2 [ tavern-ground-1, tavern-ground-2, tavern-ground-3, tavern-ground-4 ], material: thatch }
+      - { id: smithy-roof, areas: &a3 [ smithy-ground-1, smithy-ground-2 ], material: slate }
+      - { id: shop-roof, areas: &a4 [ shop-ground-1, shop-ground-2 ], material: shingle }
+      - { id: shrine-roof, areas: &a5 [ shrine-ground-1, shrine-ground-2 ], material: slate }
+      - { id: elder-roof, areas: &a6 [ elder-ground-1, elder-ground-2, elder-ground-3 ], material: shingle }
+      - { id: house-roof, rect: &a7 [ 7, 29, 10, 8 ], material: thatch }
+      - { id: house-2-roof, rect: &a8 [ 8, 40, 10, 8 ], material: thatch }
+      - { id: house-3-roof, rect: &a9 [ 8, 2, 10, 8 ], material: thatch }
+      - { id: shed-roof, rect: &a10 [ 62, 29, 8, 6 ], material: thatch }
+      - { id: shed-2-roof, rect: &a11 [ 61, 17, 8, 6 ], material: thatch }
+      - { id: shed-3-roof, rect: &a12 [ 62, 38, 8, 6 ], material: thatch }
+    slots:
+      - { id: tavern-innkeeper, kind: inhabitant, mode: open, area: tavern-ground-1, role: innkeeper, posture: working, hint: хозяин таверны }
+      - { id: tavern-lodging, kind: service, mode: open, area: tavern-ground-1, type: inn, wealth: modest }
+      - { id: tavern-rest, kind: rest, mode: open, area: tavern-ground-1, safety: safe }
+      - { id: tavern-rumors, kind: clue, mode: open, area: tavern-ground-1, hint: слухи за кружкой, tags: [ rumor ] }
+      - { id: tavern-patrons, kind: inhabitant, mode: open, area: tavern-ground-1, role: patron, posture: stationed }
+      - { id: smithy-smith, kind: inhabitant, mode: open, area: smithy-ground-1, role: smith, posture: working, hint: кузнец }
+      - { id: smithy-smithy-shop, kind: shop, mode: open, area: smithy-ground-1, type: smith, wealth: modest }
+      - { id: shop-merchant, kind: inhabitant, mode: open, area: shop-ground-1, role: merchant, posture: working }
+      - { id: shop-goods, kind: shop, mode: open, area: shop-ground-1, type: general, wealth: modest }
+      - { id: shrine-priest, kind: inhabitant, mode: open, area: shrine-ground-1, role: priest, posture: stationed }
+      - { id: shrine-healing, kind: service, mode: open, area: shrine-ground-1, type: healing }
+      - { id: elder-elder, kind: inhabitant, mode: open, area: elder-ground-1, role: quest-giver, posture: stationed, hint: староста }
+      - { id: elder-village-records, kind: clue, mode: open, area: elder-ground-2, tags: [ records ] }
+      - { id: house-family, kind: inhabitant, mode: open, rect: &a13 [ 11, 26, 2, 3 ], role: villager, posture: working }
+      - { id: house-2-family, kind: inhabitant, mode: open, rect: &a14 [ 12, 37, 2, 3 ], role: villager, posture: working }
+      - { id: house-3-family, kind: inhabitant, mode: open, rect: &a15 [ 12, 10, 2, 3 ], role: villager, posture: working }
+      - { id: square-crowd, kind: inhabitant, mode: open, area: square, role: villager, posture: working }
+      - { id: notice-board, kind: board, mode: open, area: square, hint: "доска объявлений: здесь группа узнаёт о делах" }
+      - { id: market, kind: shop, mode: open, area: square, type: market }
+    buildings:
+      - id: tavern
+        name: Таверна
+        purpose: tavern
+        rect: [ 21, 32, 12, 16 ]
+        areas: *a2
+        interior: levels
+        roof: tavern-roof
+      - id: smithy
+        name: Кузница
+        purpose: smithy
+        rect: [ 39, 32, 10, 12 ]
+        areas: *a3
+        interior: inline
+        roof: smithy-roof
+      - id: shop
+        name: Лавка
+        purpose: shop
+        rect: [ 39, 6, 10, 12 ]
+        areas: *a4
+        interior: inline
+        roof: shop-roof
+      - id: shrine
+        name: Святилище
+        purpose: shrine
+        rect: [ 21, 9, 12, 10 ]
+        areas: *a5
+        interior: inline
+        roof: shrine-roof
+      - id: elder
+        name: Дом старосты
+        purpose: elder
+        rect: [ 7, 13, 12, 10 ]
+        areas: *a6
+        interior: inline
+        roof: elder-roof
+      - id: house
+        name: Дом
+        purpose: house
+        rect: *a7
+        interior: abstract
+        portal: house-door
+        roof: house-roof
+        template: house
+      - id: house-2
+        name: Дом 2
+        purpose: house
+        rect: *a8
+        interior: abstract
+        portal: house-2-door
+        roof: house-2-roof
+        template: house
+      - id: house-3
+        name: Дом 3
+        purpose: house
+        rect: *a9
+        interior: abstract
+        portal: house-3-door
+        roof: house-3-roof
+        template: house
+      - id: shed
+        name: Сарай
+        purpose: shed
+        rect: *a10
+        interior: abstract
+        portal: shed-door
+        roof: shed-roof
+        template: shed
+      - id: shed-2
+        name: Сарай 2
+        purpose: shed
+        rect: *a11
+        interior: abstract
+        portal: shed-2-door
+        roof: shed-2-roof
+        template: shed
+      - id: shed-3
+        name: Сарай 3
+        purpose: shed
+        rect: *a12
+        interior: abstract
+        portal: shed-3-door
+        roof: shed-3-roof
+        template: shed
+    portals:
+      - id: house-door
+        name: Дом
+        kind: door
+        enter: [ 11, 28, 2, 1 ]
+        arrive: *a13
+        ask: true
+        mode: token
+      - id: house-2-door
+        name: Дом 2
+        kind: door
+        enter: [ 12, 39, 2, 1 ]
+        arrive: *a14
+        ask: true
+        mode: token
+      - id: house-3-door
+        name: Дом 3
+        kind: door
+        enter: [ 12, 10, 2, 1 ]
+        arrive: *a15
+        ask: true
+        mode: token
+      - { id: shed-door, name: Сарай, kind: door, enter: [ 65, 28, 2, 1 ], arrive: [ 65, 26, 2, 3 ], ask: true, mode: token }
+      - { id: shed-2-door, name: Сарай 2, kind: door, enter: [ 64, 23, 2, 1 ], arrive: [ 64, 23, 2, 3 ], ask: true, mode: token }
+      - { id: shed-3-door, name: Сарай 3, kind: door, enter: [ 65, 37, 2, 1 ], arrive: [ 65, 35, 2, 3 ], ask: true, mode: token }
+      - { id: road-west, name: Дорога на запад, kind: road, enter: [ 0, 24, 1, 4 ], arrive: [ 1, 24, 3, 4 ], facing: e, ask: true, mode: party }
+      - { id: road-east, name: Дорога на восток, kind: road, enter: [ 71, 24, 1, 4 ], arrive: [ 68, 24, 3, 4 ], facing: w, ask: true, mode: party }
+    props:
+      - { id: well, asset: fa-well-metal-gray-a-2x2, at: [ 35.5, 22.5 ] }
+      - { id: tavern-ground-1-bar-counter-1, asset: bar-counter, at: [ 31.94, 32 ], rot: 90 }
+      - { id: tavern-ground-1-table-round-1, asset: table-round, at: [ 22.5, 33.5 ], flip: true }
+      - { id: tavern-ground-1-barrel-1, asset: barrel, at: [ 21.06, 32.06 ] }
+      - { id: tavern-ground-1-barrel-2, asset: barrel, at: [ 29.94, 32.06 ], flip: true }
+      - { id: tavern-ground-1-barrel-3, asset: barrel, at: [ 23.06, 32.06 ], flip: true }
+      - { id: tavern-ground-1-cask-rack-1, asset: cask-rack, at: [ 21.06, 34 ], rot: 270, flip: true }
+      - { id: tavern-ground-2-fa-table-square-wood-ashen-filled-a1-2x2-1, asset: fa-table-square-wood-ashen-filled-a1-2x2, at: [ 30, 45 ], flip: true }
+      - { id: tavern-ground-3-crate-1, asset: crate, at: [ 26.06, 46.94 ], flip: true }
+      - { id: tavern-ground-3-crate-2, asset: crate, at: [ 27.94, 46.94 ], flip: true }
+      - { id: tavern-ground-3-barrel-1, asset: barrel, at: [ 25, 42.06 ], flip: true }
+      - { id: tavern-ground-3-barrel-2, asset: barrel, at: [ 25, 46.94 ], rot: 180, flip: true }
+      - { id: tavern-ground-3-barrel-3, asset: barrel, at: [ 25.06, 45 ], rot: 270, flip: true }
+      - { id: tavern-ground-4-crate-1, asset: crate, at: [ 23.94, 46.94 ] }
+      - { id: tavern-ground-4-crate-2, asset: crate, at: [ 21.06, 46.94 ] }
+      - { id: tavern-ground-4-barrel-1, asset: barrel, at: [ 21, 42.06 ] }
+      - { id: tavern-ground-4-barrel-2, asset: barrel, at: [ 23.94, 45 ], rot: 90, flip: true }
+      - { id: tavern-ground-4-barrel-3, asset: barrel, at: [ 21.06, 45 ], rot: 270, flip: true }
+      - { id: smithy-ground-1-fa-cobbler-anvil-metal-gray-a-1x1-1, asset: fa-cobbler-anvil-metal-gray-a-1x1, at: [ 41.5, 40.5 ] }
+      - { id: smithy-ground-1-weapon-rack-1, asset: weapon-rack, at: [ 39, 32.06 ] }
+      - { id: smithy-ground-2-crate-1, asset: crate, at: [ 46.06, 42.94 ], flip: true }
+      - { id: smithy-ground-2-crate-2, asset: crate, at: [ 47.94, 42.94 ], flip: true }
+      - { id: smithy-ground-2-crate-3, asset: crate, at: [ 45.06, 32.06 ] }
+      - { id: smithy-ground-2-crate-stack-1, asset: crate-stack, at: [ 46.94, 32.06 ], flip: true }
+      - { id: smithy-ground-2-sack-pile-1, asset: sack-pile, at: [ 47.94, 40 ], rot: 90 }
+      - { id: smithy-ground-2-sack-pile-2, asset: sack-pile, at: [ 47.94, 35 ], rot: 90 }
+      - { id: smithy-ground-2-barrel-1, asset: barrel, at: [ 45.06, 35 ], rot: 270, flip: true }
+      - { id: shop-ground-1-fa-bar-flap-wood-dark-a2-2x1-1, asset: fa-bar-flap-wood-dark-a2-2x1, at: [ 41, 6.06 ] }
+      - { id: shop-ground-1-fa-shelf-wood-dark-filled-b2-3x1-1, asset: fa-shelf-wood-dark-filled-b2-3x1, at: [ 40, 16.94 ], rot: 180 }
+      - { id: shop-ground-1-fa-shelf-arrangement-a73-2x1-2, asset: fa-shelf-arrangement-a73-2x1, at: [ 39.06, 13 ], rot: 270 }
+      - { id: shop-ground-1-fa-shelf-arrangement-a24-3x1-3, asset: fa-shelf-arrangement-a24-3x1, at: [ 43.94, 7 ], rot: 90, flip: true }
+      - { id: shop-ground-1-crate-1, asset: crate, at: [ 39.06, 6.06 ], flip: true }
+      - { id: shop-ground-1-crate-2, asset: crate, at: [ 43.94, 16.94 ] }
+      - { id: shop-ground-2-crate-1, asset: crate, at: [ 46.94, 16.94 ] }
+      - { id: shop-ground-2-crate-2, asset: crate, at: [ 45.06, 16.94 ], flip: true }
+      - { id: shop-ground-2-crate-3, asset: crate, at: [ 47.94, 6.06 ], flip: true }
+      - { id: shop-ground-2-crate-4, asset: crate, at: [ 45.06, 6.06 ], flip: true }
+      - { id: shop-ground-2-sack-pile-1, asset: sack-pile, at: [ 45.06, 8 ], rot: 270, flip: true }
+      - { id: shop-ground-2-barrel-1, asset: barrel, at: [ 47.94, 9 ], rot: 90, flip: true }
+      - { id: shop-ground-2-barrel-2, asset: barrel, at: [ 47.94, 13 ], rot: 90 }
+      - { id: shrine-ground-1-altar-1, asset: altar, at: [ 31.94, 11 ], rot: 90 }
+      - { id: shrine-ground-1-statue-1, asset: statue, at: [ 30.94, 9.06 ], flip: true }
+      - { id: shrine-ground-1-pillar-1, asset: pillar, at: [ 27.5, 11 ], flip: true }
+    scatter:
+      - { assets: [ "#street-tree" ], density: 0.012, areas: [ grounds ], layer: props, rotate: random, nearWalls: 0.2, spacing: 4, maxSize: 3 }
+      - { assets: [ "#street-bush" ], density: 0.015, areas: [ grounds ], layer: props, rotate: random, nearWalls: 0.6, spacing: 2 }
+      - { assets: [ decal-moss ], density: 0.05, areas: [ grounds ], nearWalls: 0.3 }
+      - { assets: [ "#woodpile" ], density: 0.004, areas: [ grounds ], layer: props, rotate: random, nearWalls: 0.9, place: wall, spacing: 6 }
+      - { assets: [ "#stall" ], density: 0.01, areas: [ square ], layer: props, rotate: random, nearWalls: 0.8, spacing: 4, max: 3 }
+    hazards:
+      - { id: river-current, name: Быстрая река, preset: deep-water, rects: [ [ 57, 0, 3, 24 ], [ 57, 28, 3, 24 ] ], severity: setback, text: Течение сносит }
+  - id: upper
+    name: Верхние этажи
+    elevation: [ 3, 6 ]
+    areas:
+      - id: tavern-upper-1
+        name: Галерея
+        kind: corridor
+        rect: *a16
+        floor: oak
+        function: [ corridor ]
+        combat: false
+      - id: tavern-upper-2
+        name: Комната постояльцев
+        kind: room
+        rect: *a17
+        floor: oak
+        theme: bedroom
+        function: [ guest-room ]
+        combat: false
+      - id: tavern-upper-3
+        name: Комната постояльцев
+        kind: room
+        rect: *a18
+        floor: oak
+        theme: bedroom
+        function: [ guest-room ]
+        combat: false
+      - id: tavern-upper-4
+        name: Комната хозяина
+        kind: room
+        rect: *a19
+        floor: oak
+        theme: bedroom
+        function: [ owner-room ]
+        combat: false
+    openings:
+      - { id: tavern-upper-d1, a: [ 30, 42 ], b: [ 32, 42 ], kind: door }
+      - { id: tavern-upper-d2, a: [ 26, 42 ], b: [ 28, 42 ], kind: door }
+      - { id: tavern-upper-d3, a: [ 22, 42 ], b: [ 24, 42 ], kind: door }
+    lights:
+      - { id: tavern-upper-l1, at: [ 32, 33 ], preset: lamp }
+      - { id: tavern-upper-l2, at: [ 32, 43 ], preset: lamp }
+      - { id: tavern-upper-l3, at: [ 28, 43 ], preset: lamp }
+      - { id: tavern-upper-l4, at: [ 24, 43 ], preset: lamp }
+  - id: cellar
+    name: Погреба
+    elevation: [ -3, 0 ]
+    areas:
+      - id: tavern-cellar-1
+        name: Погреб
+        kind: room
+        rect: *a16
+        floor: dirt
+        theme: storage
+        function: [ cellar ]
+        combat: false
+      - id: tavern-cellar-2
+        name: Бочки
+        kind: room
+        rect: *a17
+        floor: dirt
+        theme: storage
+        function: &a20 [ storage ]
+        combat: false
+      - id: tavern-cellar-3
+        name: Бочки
+        kind: room
+        rect: *a18
+        floor: dirt
+        theme: storage
+        function: *a20
+        combat: false
+      - id: tavern-cellar-4
+        name: Бочки
+        kind: room
+        rect: *a19
+        floor: dirt
+        theme: storage
+        function: *a20
+        combat: false
+    openings:
+      - { id: tavern-cellar-d1, a: [ 30, 42 ], b: [ 32, 42 ], kind: door }
+      - { id: tavern-cellar-d2, a: [ 26, 42 ], b: [ 28, 42 ], kind: door }
+      - { id: tavern-cellar-d3, a: [ 22, 42 ], b: [ 24, 42 ], kind: door }
+    lights:
+      - { id: tavern-cellar-l1, at: [ 32, 33 ], preset: lamp }
+      - { id: tavern-cellar-l2, at: [ 32, 43 ], preset: lamp }
+      - { id: tavern-cellar-l3, at: [ 28, 43 ], preset: lamp }
+      - { id: tavern-cellar-l4, at: [ 24, 43 ], preset: lamp }
+    # Демо-кампания: тайный ход контрабандистов из дальнего погреба к «Отрыжке горы» пещеры огров.
+    portals:
+      - { id: tunnel, name: Ход за бочками, kind: cave, enter: [ 21, 47, 2, 1 ], arrive: [ 21, 43, 3, 3 ], facing: s, hidden: true, lock: { key: tunnel-key }, condition: "Ход за пустыми бочками; трактирщик носит ключ на шее, запасной — у Грыха" }
+    slots:
+      - { id: tunnel-clue, kind: clue, mode: hint, at: [ 23.5, 46.5 ], surface: "пол у бочек", hint: "на пыли — следы огромных босых ног, ведущие в стену" }
+stairs:
+  - { id: tavern-stairs, name: "Лестница: Таверна", kind: stairs, rect: [ 22, 33, 2, 2 ], levels: [ street, upper, cellar ] }

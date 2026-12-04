@@ -1,4 +1,5 @@
 // Превращает MapSpec в разрешённую модель: клетки, рёбра стен, проёмы, предметы, свет.
+import { applyOverland } from "../overland/overland.ts";
 import { readFileSync } from "node:fs";
 import { parse as parseYaml } from "yaml";
 import { expandAssetRef, isPlanned, lookupAsset, type AssetMeta, type LightPreset, type Pack } from "../library/pack.ts";
@@ -7,9 +8,11 @@ import {
   edgeCells, edgeKey, parseEdge, pointInPolygon, rectCells, segmentEdges, type Pt
 } from "../geometry/grid.ts";
 import {
-  MapSpec, type AreaSpec, type Cover, type LevelSpec, type LootSpec, type OpeningSpec, type PropSpec, type PuzzleSpec,
-  type TeleportSpec, type TrapSpec, type WallProfile
+  MapSpec, type AreaSpec, type BuildingSpec, type Cover, type HazardSpec, type LevelSpec, type LootSpec, type MapStateSpec,
+  type MechanismSpec, type OpeningSpec, type PortalSpec, type PropSpec, type PuzzleSpec, type RoofSpec, type SlotSpec, type SoundSpec,
+  type StairSpec, type TeleportSpec, type TileSpec, type TrapSpec, type WallProfile
 } from "./schema.ts";
+import { scaleTrap } from "../../foundry-module/rpg-maker-bridge/scripts/rules.mjs";
 
 export type EdgeKind = "wall" | "door" | "secret" | "window" | "arch" | "open" | "border";
 
@@ -116,6 +119,8 @@ export interface ResolvedLight {
   preset: string;
   config: LightPreset;
   source: "spec" | "prop";
+  /** Погашен с начала: зажжёт механизм или состояние карты. */
+  off?: boolean;
 }
 
 export interface ResolvedDecal {
@@ -149,6 +154,15 @@ export interface ResolvedLevel {
   traps: TrapSpec[];
   teleports: TeleportSpec[];
   loot: LootSpec[];
+  portals: PortalSpec[];
+  mechanisms: MechanismSpec[];
+  hazards: HazardSpec[];
+  slots: SlotSpec[];
+  tiles: TileSpec[];
+  /** Крыши этажа: roofs[] и короткая запись roof у площадей. */
+  roofs: RoofSpec[];
+  sounds: SoundSpec[];
+  buildings: BuildingSpec[];
 }
 
 export interface ResolvedMap {
@@ -161,6 +175,44 @@ export interface ResolvedMap {
   heightPx: number;
   levels: ResolvedLevel[];
   issues: IssueList;
+  /** Уровень группы, по которому сборка считает числа тяжести (середина partyLevel, иначе 3). */
+  refLevel: number;
+  stairs: StairSpec[];
+  /** Состояния карты, включая day и night из ambience. */
+  states: MapStateSpec[];
+}
+
+/** Уровень группы для чисел тяжести при сборке: середина диапазона partyLevel. */
+export function referenceLevel(spec: Pick<MapSpec, "partyLevel">): number {
+  const [lo, hi] = spec.partyLevel ?? [3, 3];
+  return Math.round((lo + hi) / 2);
+}
+
+/** Ловушка с тяжестью получает числа по уровню группы; явные save, attack и damage без тяжести не трогаются. */
+export function scaleTrapSpec(trap: TrapSpec, level: number): TrapSpec {
+  if (!trap.severity) return trap;
+  const base = trap.save || trap.attack ? trap : { ...trap, save: { ability: "dex" as const, dc: 10 } };
+  const n = scaleTrap(base, level);
+  return { ...base, ...(n.save ? { save: n.save as TrapSpec["save"], attack: undefined } : {}), ...(n.attack ? { attack: n.attack } : {}), ...(n.damage ? { damage: n.damage } : {}) };
+}
+
+/** day и night из ambience — обычные состояния карты из одной группы «time». */
+export function ambienceStates(spec: MapSpec): MapStateSpec[] {
+  const amb = spec.ambience;
+  if (!amb) return [];
+  const out: MapStateSpec[] = [];
+  const allSounds = new Set([...(amb.day?.sounds ?? []), ...(amb.night?.sounds ?? [])]);
+  const allLights = new Set([...(amb.day?.lights ?? []), ...(amb.night?.lights ?? [])]);
+  for (const time of ["day", "night"] as const) {
+    const t = amb[time];
+    if (!t) continue;
+    const effects = [
+      ...[...allSounds].map((id) => ({ sound: id, set: t.sounds.includes(id) ? "on" : "off" })),
+      ...[...allLights].map((id) => ({ light: id, set: t.lights.includes(id) ? "on" : "off" }))
+    ];
+    out.push({ id: time, name: time === "day" ? "День" : "Ночь", initial: amb.start === time, effects, darkness: t.darkness, weather: t.weather, group: "time" });
+  }
+  return out;
 }
 
 export const MOVE_BLOCKING: ReadonlySet<WallProfile> = new Set(["solid", "low", "limited", "window"]);
@@ -195,7 +247,9 @@ export function loadSpecFile(path: string): MapSpec {
   return result.data;
 }
 
-export function resolveMap(spec: MapSpec, pack: Pack): ResolvedMap {
+export function resolveMap(input: MapSpec, pack: Pack): ResolvedMap {
+  // Глобальная карта: места → переходы группы и скрытые значки, сетка из гексов.
+  const spec = applyOverland(input);
   const issues = new IssueList(spec.waivers);
   const { cols, rows, cell } = spec.grid;
   const levels = spec.levels.map((level, index) => resolveLevel(spec, level, index, pack, issues));
@@ -222,7 +276,11 @@ export function resolveMap(spec: MapSpec, pack: Pack): ResolvedMap {
   for (const id of foreign) issues.warn("A1", `Ассет ${id} сделан эксклюзивно для карт: ${pack.exclusive.get(id)!.join(", ")}. Добавьте эту карту в его maps или возьмите другой`);
   const planned = [...used].filter((id) => isPlanned(lookupAsset(pack, id)));
   if (planned.length) issues.warn("A1", `Ещё не созданы ассеты (на фоне будут заглушки): ${planned.join(", ")}. Создать: rpgm asset gen ${pack.spec.id} --missing`);
-  return { spec, pack, cell, cols, rows, widthPx: cols * cell, heightPx: rows * cell, levels, issues };
+  const refLevel = referenceLevel(spec);
+  for (const level of levels) level.traps = level.traps.map((t) => scaleTrapSpec(t, refLevel));
+  const own = new Set(spec.states.map((s) => s.id));
+  const states = [...spec.states, ...ambienceStates(spec).filter((s) => !own.has(s.id))];
+  return { spec, pack, cell, cols, rows, widthPx: cols * cell, heightPx: rows * cell, levels, issues, refLevel, stairs: spec.stairs, states };
 }
 
 function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, issues: IssueList): ResolvedLevel {
@@ -233,7 +291,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
   const areaIndex = new Map<string, number>();
 
   spec.areas.forEach((areaSpec, i) => {
-    if (areaIndex.has(areaSpec.id)) issues.error("S1", `Повторяется id площади «${areaSpec.id}»`, where);
+    if (areaIndex.has(areaSpec.id)) issues.error("X1", `Повторяется id площади «${areaSpec.id}»`, where);
     areaIndex.set(areaSpec.id, i);
     const rects = areaSpec.rects ?? (areaSpec.rect ? [areaSpec.rect] : []);
     const cells: number[] = [];
@@ -247,7 +305,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
         const c = y * cols + x;
         if (areaAt[c] === i) return;
         if (areaAt[c] >= 0) {
-          issues.error("S2", `Площади «${spec.areas[areaAt[c]].id}» и «${areaSpec.id}» пересекаются в клетке ${x},${y}`, { ...where, at: [x, y] });
+          issues.error("X2", `Площади «${spec.areas[areaAt[c]].id}» и «${areaSpec.id}» пересекаются в клетке ${x},${y}`, { ...where, at: [x, y] });
           return;
         }
         areaAt[c] = i;
@@ -256,7 +314,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
         maxX = Math.max(maxX, x + 1); maxY = Math.max(maxY, y + 1);
       });
     }
-    if (!pack.spec.materials[areaSpec.floor]) issues.error("A1", `Материал пола «${areaSpec.floor}» нет в паке ${pack.spec.id}`, where);
+    if (!pack.spec.materials[areaSpec.floor] && (map.scale === "tactical" || map.scale === "settlement")) issues.error("A1", `Материал пола «${areaSpec.floor}» нет в паке ${pack.spec.id}`, where);
     if (areaSpec.wall && !pack.spec.walls[areaSpec.wall]) issues.error("A1", `Стиль стены «${areaSpec.wall}» нет в паке`, where);
     areas.push({ index: i, spec: areaSpec, cells, bbox: [minX, minY, maxX - minX, maxY - minY] });
   });
@@ -265,7 +323,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
   for (const area of spec.areas) {
     for (const other of area.openTo) {
       const j = areaIndex.get(other);
-      if (j === undefined) { issues.error("S3", `openTo ссылается на неизвестную площадь «${other}»`, where); continue; }
+      if (j === undefined) { issues.error("X3", `openTo ссылается на неизвестную площадь «${other}»`, where); continue; }
       const i = areaIndex.get(area.id)!;
       openPairs.add(`${Math.min(i, j)}|${Math.max(i, j)}`);
     }
@@ -291,7 +349,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
 
   for (const wall of spec.walls) {
     let keys: string[];
-    try { keys = segmentEdges(wall.a, wall.b); } catch (e) { issues.error("S4", (e as Error).message, where); continue; }
+    try { keys = segmentEdges(wall.a, wall.b); } catch (e) { issues.error("X4", (e as Error).message, where); continue; }
     for (const key of keys) {
       const existing = edges.get(key);
       if (existing) { existing.profile = wall.profile; continue; }
@@ -306,7 +364,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
   spec.openings.forEach((opening, i) => {
     const id = opening.id ?? `opening-${i + 1}`;
     let keys: string[];
-    try { keys = segmentEdges(opening.a, opening.b); } catch (e) { issues.error("S4", `Проём ${id}: ${(e as Error).message}`, where); return; }
+    try { keys = segmentEdges(opening.a, opening.b); } catch (e) { issues.error("X4", `Проём ${id}: ${(e as Error).message}`, where); return; }
     for (const key of keys) {
       const edge = edges.get(key);
       if (!edge || edge.kind !== "wall") {
@@ -327,7 +385,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
     const def = map[which];
     if (!def || (def.level ?? map.levels[0].id) !== spec.id) return [];
     let keys: string[];
-    try { keys = segmentEdges(def.a, def.b); } catch (e) { issues.error("S4", `${which}: ${(e as Error).message}`, where); return []; }
+    try { keys = segmentEdges(def.a, def.b); } catch (e) { issues.error("X4", `${which}: ${(e as Error).message}`, where); return []; }
     for (const key of keys) {
       const edge = edges.get(key);
       if (!edge || edge.role !== "perimeter") {
@@ -350,7 +408,7 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
     const preset = pack.spec.lights[light.preset];
     if (!preset) { issues.error("A1", `Пресета света «${light.preset}» нет в паке`, where); return; }
     lights.push({
-      id: `light-${i + 1}`, at: light.at, preset: light.preset, source: "spec",
+      id: light.id ?? `light-${i + 1}`, at: light.at, preset: light.preset, source: "spec", off: light.off,
       config: { ...preset, ...pick(light, ["dim", "bright", "color", "alpha", "glow"]) }
     });
   });
@@ -375,8 +433,35 @@ function resolveLevel(map: MapSpec, spec: LevelSpec, index: number, pack: Pack, 
 
   return {
     index, spec, id: spec.id, cols, rows, areaAt, areas, edges, openings, props, lights, decals, blocked, entrance, exit,
-    puzzles: spec.puzzles, traps: spec.traps, teleports: spec.teleports, loot: spec.loot
+    puzzles: spec.puzzles, traps: spec.traps, teleports: spec.teleports, loot: spec.loot,
+    portals: spec.portals, mechanisms: spec.mechanisms, hazards: spec.hazards, slots: spec.slots, tiles: spec.tiles,
+    roofs: [...spec.roofs, ...spec.areas.filter((a) => a.roof && !spec.roofs.some((r) => r.areas?.includes(a.id)))
+      .map((a) => ({ id: `roof-${a.id}`, areas: [a.id], material: a.roof!, occlusion: "fade" as const, alpha: 0, ridge: "auto" as const }))],
+    sounds: [...spec.sounds, ...roomSounds(spec, areas, pack)], buildings: spec.buildings
   };
+}
+
+/**
+ * Звуки комнат: sound площади или звук темы пака (theme, затем теги function). Источник — в центре комнаты, радиус —
+ * до дальнего угла, стены глушат: за пределами комнаты почти не слышно. id — room-<площадь>, им же звук включают
+ * и выключают эффекты механизмов и состояний ({ sound: room-pub, set: off }).
+ */
+export function roomSounds(spec: LevelSpec, areas: ResolvedArea[], pack: Pack): SoundSpec[] {
+  const out: SoundSpec[] = [];
+  for (const area of areas) {
+    const a = area.spec;
+    if (a.sound === "none" || spec.sounds.some((s) => s.id === `room-${a.id}`)) continue;
+    const fromPack = a.sound ? undefined : [a.theme, ...a.function].map((t) => (t ? pack.spec.sounds[t] : undefined)).find(Boolean);
+    const own = typeof a.sound === "string" ? { src: a.sound, volume: 0.4, hidden: false } : a.sound;
+    const src = own?.src ?? fromPack?.src;
+    if (!src || !area.cells.length) continue;
+    const [x, y, w, h] = area.bbox;
+    out.push({
+      id: `room-${a.id}`, src, at: [x + w / 2, y + h / 2], radius: Math.max(1, Math.round(Math.hypot(w, h) * 5) / 10),
+      volume: own?.volume ?? fromPack?.volume ?? 0.35, walls: true, hidden: own?.hidden ?? false
+    });
+  }
+  return out;
 }
 
 function pick<T extends object, K extends keyof T>(obj: T, keys: K[]): Partial<T> {

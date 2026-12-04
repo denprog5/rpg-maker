@@ -1,0 +1,38 @@
+{
+  "id": "ogre-love-bed",
+  "kind": "prop",
+  "file": "ogre-love-bed.webp",
+  "width": 800,
+  "height": 600,
+  "ppc": 200,
+  "footprint": [
+    4,
+    3
+  ],
+  "profile": "low",
+  "collision": "rect",
+  "tags": [
+    "reference",
+    "ogre"
+  ],
+  "prompt": "an enormous crude ogre bed: a frame of rough tree logs lashed with thick rope, piled with shaggy brown bear furs and a grey wolf pelt, two huge lumpy heart-shaped pink pillows at the head, red rose petals scattered over the furs",
+  "source": {
+    "generator": "codex-image",
+    "processedAt": "2026-11-30T20:22:23.352Z",
+    "raw": "_raw\\smx3pncuc-1\\ogre-love-bed.png",
+    "attempt": 1,
+    "seconds": 79,
+    "size": "1536x1024"
+  },
+  "qa": {
+    "ok": true,
+    "problems": [],
+    "notes": [],
+    "rawWidth": 1448,
+    "rawHeight": 1086,
+    "transparentRaw": 0.284,
+    "touchesEdge": false,
+    "aspectMatch": 0.942,
+    "coverage": 0.721
+  }
+}

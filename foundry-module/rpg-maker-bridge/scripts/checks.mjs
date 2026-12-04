@@ -1,11 +1,12 @@
 // Активные проверки в зонах карт rpg-maker. Бросок Восприятия, Расследования, Ловкости рук или воровских
-// инструментов персонажа, чей токен стоит в зоне поиска или в полосе у ловушки, передаётся скрипту этой зоны —
+// инструментов персонажа, чей токен стоит в зоне поиска или в полосе у ловушки, передаётся поведению этой зоны —
 // тому же, что ловит пассивное Восприятие. Решает только активный ГМ: сообщение броска он видит всегда, даже скрытое.
+import { onSearch, onTrapAlert } from "./game.mjs";
 
 const MODULE_ID = "rpg-maker-bridge";
-const SKILLS = new Set(["prc", "inv", "slt"]);
+const SKILLS = new Set(["prc", "inv", "slt", "ath", "acr", "arc", "rel", "sur", "nat", "his"]);
 const TOOLS = new Set(["thief"]);
-const AsyncFunction = foundry.utils.AsyncFunction ?? (async function () {}).constructor;
+const HANDLERS = { [`${MODULE_ID}.search`]: onSearch, [`${MODULE_ID}.trapAlert`]: onTrapAlert };
 
 /** Навык или инструмент броска dnd5e 6 (system сообщения) или старых версий (flags.dnd5e.roll). */
 function checkOf(message) {
@@ -34,11 +35,11 @@ async function onMessage(message) {
   for (const token of tokensOf(message)) {
     for (const region of token.regions ?? []) {
       for (const behavior of region.behaviors) {
-        if (behavior.disabled || behavior.type !== "executeScript" || !behavior.getFlag(MODULE_ID, "check")) continue;
+        const handler = HANDLERS[behavior.type];
+        if (behavior.disabled || !handler) continue;
         const event = { name: "rpgmCheck", user: message.author, region, data: { token, rpgmCheck: check } };
         try {
-          const fn = new AsyncFunction("scene", "region", "behavior", "event", `{${behavior.system.source}\n}`);
-          await fn.call(globalThis, region.parent, region, behavior, event);
+          await handler(behavior.system, { scene: region.parent, region, behavior, event });
         } catch (err) {
           console.error(`${MODULE_ID} | зона «${region.name}»`, err);
         }

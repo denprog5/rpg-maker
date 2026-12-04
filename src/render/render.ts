@@ -1,5 +1,6 @@
 // Детерминированный рендер фона этажа по слоям. Тени, AO и переходы рисует рендер,
 // поэтому ассеты остаются без вшитых подложек и одинаково освещены по всей карте.
+import { renderOverland, renderTheater } from "../overland/overland.ts";
 import { createCanvas, loadImage, type Canvas, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { hashString, parseEdge, rng } from "../geometry/grid.ts";
 import { propLayers } from "./layers.ts";
@@ -15,6 +16,8 @@ export interface RenderOptions {
   lane?: Set<number>;
   /** Прозрачная пустота: для верхних этажей. */
   transparentVoid?: boolean;
+  /** Папка map.yaml: от неё считаются пути картинок глобальной карты и сцены-иллюстрации. */
+  mapDir?: string;
 }
 
 export interface RenderResult {
@@ -239,6 +242,9 @@ export async function renderLevel(map: ResolvedMap, level: ResolvedLevel, option
   const cell = options.cell ?? map.cell;
   const W = level.cols * cell;
   const H = level.rows * cell;
+  // Глобальная карта и сцена-иллюстрация — свои фоны: без пола, стен и мебели.
+  if (map.spec.scale === "overland" && map.spec.overland) return { canvas: await renderOverland(map.spec, W, H, cell, options.mapDir), decals: [], missingAssets: [], slabs: [] };
+  if (map.spec.scale === "theater") return { canvas: await renderTheater(map.spec, W, H, options.mapDir), decals: [], missingAssets: [], slabs: [] };
   const seed = hashString(`${map.spec.id}:${level.id}`);
   const missing = new Set<string>();
   const asset = async (id: string) => {

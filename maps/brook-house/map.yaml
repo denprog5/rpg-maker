@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=../../schemas/map.schema.json
+# Сгенерировано: rpgm gen building brook-house --purpose house
+id: brook-house
+name: Дом селянина
+version: "1"
+approval: approved
+scale: tactical
+style: dark-dungeon
+grid: { cols: 18, rows: 17, cell: 100, distance: 1.5, units: m }
+environment: { darkness: 0.2, globalLight: false, fog: individual }
+entrance: { a: [ 0, 7 ], b: [ 0, 10 ] }
+exit: { a: [ 18, 7 ], b: [ 18, 10 ] }
+spawn: [ 0, 7, 3, 3 ]
+route: { width: 3 }
+party: 5
+levels:
+  - id: ground
+    name: Первый этаж
+    elevation: [ 0, 3 ]
+    areas:
+      - { id: b-ground-1, name: Горница, kind: room, rect: &a2 [ 4, 4, 6, 8 ], floor: oak, theme: hall, function: [ living ], combat: false }
+      - { id: b-ground-2, name: Кухня, kind: room, rect: &a3 [ 10, 4, 4, 8 ], floor: slate, theme: kitchen, function: [ kitchen ], combat: false }
+      - { id: yard, name: Двор, kind: yard, rects: [ [ 0, 0, 18, 4 ], [ 0, 12, 18, 5 ], [ 0, 4, 4, 8 ], [ 14, 4, 4, 8 ] ], floor: dirt, quiet: true }
+    openings:
+      - { id: b-ground-d1, a: [ 10, 7 ], b: [ 10, 9 ], kind: door }
+      - { id: front-door, a: [ 6, 12 ], b: [ 8, 12 ], kind: door }
+    lights:
+      - { id: b-ground-l1, at: [ 9, 5 ], preset: candle }
+      - { id: b-ground-l2, at: [ 13, 5 ], preset: candle }
+    roofs:
+      - { id: b-roof, areas: &a1 [ b-ground-1, b-ground-2 ], material: thatch }
+    slots:
+      - { id: b-family, kind: inhabitant, mode: open, area: b-ground-1, role: villager, posture: working }
+    buildings:
+      - id: b
+        name: Дом селянина
+        purpose: house
+        rect: [ 4, 4, 10, 8 ]
+        areas: *a1
+        interior: levels
+        roof: b-roof
+    props:
+      - { id: b-ground-1-fa-table-leg-wood-light-p1-1x1-1, asset: fa-table-leg-wood-light-p1-1x1, at: [ 7.5, 5 ] }
+      - { id: b-ground-2-fa-fancy-desk-rectangle-wood-red-g1-2x1-1, asset: fa-fancy-desk-rectangle-wood-red-g1-2x1, at: [ 11, 5.5 ], flip: true }
+      - { id: b-ground-2-barrel-1, asset: barrel, at: [ 10.06, 10.94 ] }
+  - id: upper
+    name: Второй этаж
+    elevation: [ 3, 6 ]
+    areas:
+      - id: b-upper-1
+        name: Лестница
+        kind: corridor
+        rect: *a2
+        floor: oak
+        function: [ corridor ]
+        combat: false
+      - id: b-upper-2
+        name: Спальня
+        kind: room
+        rect: *a3
+        floor: oak
+        theme: bedroom
+        function: [ bedroom ]
+        combat: false
+    openings:
+      - { id: b-upper-d1, a: [ 10, 7 ], b: [ 10, 9 ], kind: door }
+    lights:
+      - { id: b-upper-l1, at: [ 9, 5 ], preset: candle }
+      - { id: b-upper-l2, at: [ 13, 5 ], preset: candle }
+    props:
+      - { id: b-upper-2-bed-1, asset: bed, at: [ 10.06, 9 ], rot: 270 }
+      - { id: b-upper-2-chest-1, asset: chest, at: [ 12.06, 10.94 ] }
+  - id: cellar
+    name: Погреб
+    elevation: [ -3, 0 ]
+    areas:
+      - id: b-cellar-1
+        name: Погреб
+        kind: room
+        rect: *a2
+        floor: dirt
+        theme: storage
+        function: &a4 [ cellar ]
+        combat: false
+      - id: b-cellar-2
+        name: Погреб
+        kind: room
+        rect: *a3
+        floor: dirt
+        theme: storage
+        function: *a4
+        combat: false
+    openings:
+      - { id: b-cellar-d1, a: [ 10, 7 ], b: [ 10, 9 ], kind: door }
+    lights:
+      - { id: b-cellar-l1, at: [ 9, 5 ], preset: candle }
+      - { id: b-cellar-l2, at: [ 13, 5 ], preset: candle }
+    props:
+      - { id: b-cellar-1-crate-1, asset: crate, at: [ 4.06, 10.94 ], flip: true }
+      - { id: b-cellar-1-crate-2, asset: crate, at: [ 7.94, 10.94 ] }
+      - { id: b-cellar-1-crate-3, asset: crate, at: [ 8.94, 4.06 ] }
+      - { id: b-cellar-1-crate-stack-1, asset: crate-stack, at: [ 6.06, 4.06 ], flip: true }
+      - { id: b-cellar-1-sack-pile-1, asset: sack-pile, at: [ 4.06, 8 ], rot: 270 }
+      - { id: b-cellar-1-sack-pile-2, asset: sack-pile, at: [ 4, 4.06 ] }
+      - { id: b-cellar-1-barrel-1, asset: barrel, at: [ 8.94, 6 ], rot: 90 }
+      - { id: b-cellar-2-crate-1, asset: crate, at: [ 10.06, 4.06 ] }
+      - { id: b-cellar-2-crate-2, asset: crate, at: [ 11.94, 10.94 ], flip: true }
+      - { id: b-cellar-2-crate-3, asset: crate, at: [ 12.94, 4.06 ] }
+      - { id: b-cellar-2-crate-4, asset: crate, at: [ 10.06, 10.94 ], flip: true }
+      - { id: b-cellar-2-barrel-1, asset: barrel, at: [ 12.94, 6 ], rot: 90 }
+      - { id: b-cellar-2-barrel-2, asset: barrel, at: [ 10.06, 9 ], rot: 270, flip: true }
+      - { id: b-cellar-2-barrel-3, asset: barrel, at: [ 13, 10.94 ], rot: 180 }
+stairs:
+  - { id: stairs, name: Лестница, kind: stairs, rect: [ 5, 5, 2, 2 ], levels: [ ground, upper, cellar ] }

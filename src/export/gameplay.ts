@@ -1,7 +1,7 @@
-// Игровая механика сцены на средствах ядра Foundry 14 и dnd5e: трудная местность, нажимные плиты и рычаги,
-// ловушки, булавки ГМа и журнал с решениями. Скрипты регионов выполняются только у активного ГМа,
-// поэтому работают без модуля: достаточно импорта сцены.
-import { readFileSync } from "node:fs";
+// Игровая механика сцены: трудная местность, плиты и рычаги, поиск, ловушки, телепорты, булавки ГМа и журнал.
+// В сцене лежат только данные: поведения моста (rpg-maker-bridge.plate, .search, .trap, .trapAlert) хранят настройки,
+// а логику исполняет модуль у активного ГМа. Решения головоломок в сцену не попадают — они в тайной части сводки
+// (gm-brief.secret.json), её читает мост на клиенте ГМа. Так любопытный игрок не найдёт ответ в консоли.
 import type { ResolvedLevel, ResolvedMap } from "../spec/resolve.ts";
 import { COVER_LABEL, COVER_RANK } from "../spec/resolve.ts";
 import type { LootSpec, PuzzleSpec, TrapSpec } from "../spec/schema.ts";
@@ -24,7 +24,8 @@ const PUZZLE_KIND: Record<PuzzleSpec["kind"], string> = {
   sequence: "по порядку",
   pressure: "командная: все плиты одновременно",
   levers: "рычаги",
-  search: "поиск"
+  search: "поиск",
+  condition: "условие над механизмами"
 };
 const ABILITY: Record<string, string> = { str: "Сила", dex: "Ловкость", con: "Телосложение", int: "Интеллект", wis: "Мудрость", cha: "Харизма" };
 const DAMAGE: Record<string, string> = {
@@ -33,77 +34,12 @@ const DAMAGE: Record<string, string> = {
 };
 
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]!);
-const js = (v: unknown) => JSON.stringify(v);
 
 export const journalId = (ids: Pick<GameplayIds, "stableId" | "mapId">) => ids.stableId(ids.mapId, "gm-journal");
 const pageId = (ids: GameplayIds, ...key: string[]) => ids.stableId(ids.mapId, "gm-page", ...key);
 
-/** Общая шапка скриптов: только активный ГМ, только с токеном, состояние в флагах сцены (scope world — модуль не нужен). */
-function scriptHead(key: string) {
-  return [
-    "if (!game.users.activeGM?.isSelf) return;",
-    "const tok = event.data?.token;",
-    "if (!tok) return;",
-    `const KEY = ${js(key)};`,
-    "const st = foundry.utils.deepClone(scene.getFlag(\"world\", KEY) ?? {});"
-  ];
-}
-
-function solveFn(puzzle: PuzzleSpec, walls: string[]) {
-  return [
-    "const solve = async () => {",
-    "  st.solved = true;",
-    "  await scene.setFlag(\"world\", KEY, st);",
-    `  const walls = ${js(walls)}.filter((id) => scene.walls.has(id)).map((id) => ({ _id: id, door: 1, ds: 1 }));`,
-    "  if (walls.length) await scene.updateEmbeddedDocuments(\"Wall\", walls);",
-    "  foundry.audio.AudioHelper.play({ src: \"sounds/lock.wav\", volume: 0.9, autoplay: true, loop: false }, true);",
-    `  await ChatMessage.create({ speaker: { alias: ${js(puzzle.name)} }, content: ${js(`<p>${esc(puzzle.success ?? "Где-то щёлкнул механизм, и стена отъехала в сторону.")}</p>`)} });`,
-    "};"
-  ];
-}
-
-function plateScript(puzzle: PuzzleSpec, plateId: string, walls: string[], plateRegions: Record<string, string>) {
-  const key = `rpgm-puzzle-${puzzle.id}`;
-  const head = [...scriptHead(key), "if (st.solved) return;", ...solveFn(puzzle, walls)];
-  const label = puzzle.plates.find((p) => p.id === plateId)?.label ?? plateId;
-  if (puzzle.kind === "sequence") {
-    return [...head,
-      `const ORDER = ${js(puzzle.order ?? [])};`,
-      `const PLATE = ${js(plateId)};`,
-      "let p = st.progress ?? 0;",
-      "if (ORDER[p] === PLATE) p += 1;",
-      "else {",
-      "  if (p > 0) await ChatMessage.create({ speaker: { alias: " + js(puzzle.name) + " }, content: \"<p><em>Плиты с лязгом поднялись — комбинация сорвалась.</em></p>\" });",
-      "  p = ORDER[0] === PLATE ? 1 : 0;",
-      "}",
-      "st.progress = p;",
-      "if (p >= ORDER.length) return solve();",
-      "await scene.setFlag(\"world\", KEY, st);"
-    ].join("\n");
-  }
-  if (puzzle.kind === "pressure") {
-    return [...head,
-      `const PLATES = ${js(Object.values(plateRegions))};`,
-      "const busy = (id) => id === region.id || (scene.regions.get(id)?.tokens?.size ?? 0) > 0;",
-      "if (PLATES.every(busy)) return solve();",
-      `const free = PLATES.filter((id) => !busy(id)).length;`,
-      "await ChatMessage.create({ speaker: { alias: " + js(puzzle.name) + " }, content: `<p><em>Плита опустилась. Свободных плит: ${free}.</em></p>` });"
-    ].join("\n");
-  }
-  // levers
-  return [...head,
-    `const TARGET = ${js([...(puzzle.target ?? [])].sort())};`,
-    `const PLATE = ${js(plateId)};`,
-    "st.levers ??= {};",
-    "st.levers[PLATE] = !st.levers[PLATE];",
-    "const on = Object.keys(st.levers).filter((k) => st.levers[k]).sort();",
-    // Данные карты попадают в код только JSON-литералами: подпись с ` или ${ не выйдет из шаблонной строки.
-    `const LABEL = ${js(esc(label))};`,
-    `await ChatMessage.create({ speaker: { alias: ${js(puzzle.name)} }, content: \`<p>Рычаг <strong>\${LABEL}</strong> \${st.levers[PLATE] ? "опущен ⬇" : "поднят ⬆"}.</p>\` });`,
-    "if (on.length === TARGET.length && on.every((k, i) => k === TARGET[i])) return solve();",
-    "await scene.setFlag(\"world\", KEY, st);"
-  ].join("\n");
-}
+/** Тип поведения региона, который регистрирует модуль-мост (module.json → documentTypes.RegionBehavior). */
+export const bridgeType = (moduleId: string, name: "plate" | "search" | "trap" | "trapAlert" | "portal" | "mechanism" | "hazard") => `${moduleId}.${name}`;
 
 /** Части урона: "2d6 fire, 1d6 poison" → формула и тип каждой. Без урона — пусто. */
 export function damageParts(damage?: string) {
@@ -129,24 +65,6 @@ export const STATUS: Record<string, string> = {
   paralyzed: "парализован", petrified: "окаменел", poisoned: "отравлен", prone: "сбит с ног", restrained: "опутан", stunned: "ошеломлён", unconscious: "без сознания"
 };
 
-/** Перемещение «смещением» (ГМ ставит токен в обход правил) ловушки и зоны не трогает — как и телепорт ядра. */
-const NOT_DISPLACED = "if (event.data?.movement?.passed?.waypoints?.at(-1)?.action === \"displace\") return;";
-/** Кому шептать находку: владельцам токена и ГМам. */
-const OWNERS = "const to = game.users.filter((u) => u.isGM || tok.actor?.testUserPermission(u, \"OWNER\")).map((u) => u.id);";
-const WHO = "const who = foundry.utils.escapeHTML(tok.name);";
-/** Активная проверка приходит от модуля-моста: event.data.rpgmCheck = { skill, tool, total }. */
-const CHECK_LABEL = "const LABEL = { prc: \"Восприятие\", inv: \"Расследование\", slt: \"Ловкость рук\", thief: \"воровские инструменты\" };";
-
-const trapKey = (trap: TrapSpec) => `rpgm-trap-${trap.id}`;
-
-/** Общий код эффектов и толчка из модуля-моста без export: тот же, что у моста под DAS. */
-let runtimeCache: string | undefined;
-export function trapRuntime() {
-  runtimeCache ??= readFileSync(new URL("../../foundry-module/rpg-maker-bridge/scripts/trap-fx.mjs", import.meta.url), "utf8")
-    .replace(/\r\n/g, "\n").replace(/^export\s+/gm, "").trim();
-  return runtimeCache;
-}
-
 /** Что сработавшая ловушка делает, словами — для журнала и описания актёра. */
 export function trapEffectText(trap: TrapSpec) {
   const how = trap.attack ? `атака +${trap.attack.bonus} против КД` : trap.save ? `спасбросок ${ABILITY[trap.save.ability]} Сл ${trap.save.dc}` : "";
@@ -154,170 +72,30 @@ export function trapEffectText(trap: TrapSpec) {
   const when = trap.attack ? "при попадании" : "при провале";
   const status = trap.status.length ? `${when}: ${trap.status.map((s) => STATUS[s] ?? s).join(", ")}` : "";
   const push = trap.push ? `${when} отбрасывает на ${trap.push} кл.` : "";
-  return [how, dmg, status, push].filter(Boolean).join("; ");
+  const sev = trap.severity ? `тяжесть ${({ setback: "неудобство", dangerous: "опасно", deadly: "смертельно" } as Record<string, string>)[trap.severity]} — числа пересчитываются по уровню группы` : "";
+  return [how, dmg, status, push, sev].filter(Boolean).join("; ");
 }
 
 const pxRect = (ids: GameplayIds, [x, y, w, h]: readonly number[]) => ({ x: ids.px(x), y: ids.px(y), width: ids.px(w), height: ids.px(h) });
 const pxPoint = (ids: GameplayIds, [x, y]: readonly number[]) => ({ x: ids.px(x), y: ids.px(y) });
 
 /**
- * Ловушка: токен остановлен, плитка открыта всем, эффект JB2A из источника, бросок за каждого в зоне поражения —
- * спасбросок или атака по КД, урон с сопротивлениями, состояния, толчок и одна карточка итога. Без листа — кнопки броска.
+ * Настройки ловушки для поведения rpg-maker-bridge.trap: бросок, урон, состояния, толчок, эффекты и зона поражения.
+ * Исполняет мост у активного ГМа (scripts/behaviors.mjs); тяжесть severity он пересчитывает по уровню группы.
  */
-function trapScript(level: ResolvedLevel, trap: TrapSpec, ids: GameplayIds) {
+export function trapConfig(level: ResolvedLevel, trap: TrapSpec, ids: GameplayIds, levelIds: Record<string, string> = {}) {
   const plan = trapPlan(level, trap);
-  const head = `<h3>${esc(trap.name)}</h3>${trap.text ? `<p>${esc(trap.text)}</p>` : ""}`;
   const source = plan.source ? pxPoint(ids, plan.source.at) : null;
   const plateCenter = pxPoint(ids, [plan.plate[0] + plan.plate[2] / 2, plan.plate[1] + plan.plate[3] / 2]);
-  const roll = trap.attack ? `атака [[/r 1d20 + ${trap.attack.bonus}]] против КД` : trap.save ? `спасбросок [[/save ${trap.save.ability} ${trap.save.dc}]]` : "";
-  const cfg = {
-    key: trapKey(trap), name: trap.name, head, mode: trap.attack ? "attack" : "save",
+  return {
+    trap: trap.id, name: trap.name, text: trap.text ?? "", mode: trap.attack ? "attack" : "save",
     ability: trap.save?.ability ?? "dex", dc: trap.save?.dc ?? 10, bonus: trap.attack?.bonus ?? 0,
-    parts: damageParts(trap.damage), half: trap.half, status: trap.status, once: trap.once, push: trap.push ?? 0,
+    damage: trap.damage ?? "", half: trap.half, status: trap.status, once: trap.once, push: trap.push ?? 0,
+    severity: trap.severity ?? "", preset: trap.preset ?? "",
     fx: plan.fx, from: source, pushFrom: source ?? plateCenter,
     plate: pxRect(ids, plan.plate), area: plan.separate ? pxRect(ids, plan.area) : null, wide: plan.separate || plan.area[2] * plan.area[3] > 1,
-    manual: [roll, trap.damage ? `урон [[/damage ${esc(trap.damage)}]]${trap.save && trap.half ? ", при успехе — половина" : ""}` : ""].filter(Boolean).join(", ") + "."
+    drop: trap.drop ? (levelIds[trap.drop.to] ?? "") : ""
   };
-  return [
-    NOT_DISPLACED,
-    "const tok = event.data?.token;",
-    "if (!tok) return;",
-    `const T = ${js(cfg)};`,
-    "const st = foundry.utils.deepClone(scene.getFlag(\"world\", T.key) ?? {});",
-    "if (st.off) return;",
-    "if (event.user?.isSelf) tok.stopMovement();",
-    "if (!game.users.activeGM?.isSelf) return;",
-    trapRuntime(),
-    "st.found = true;",
-    "if (region.visibility !== CONST.REGION_VISIBILITY.ALWAYS) await region.update({ visibility: CONST.REGION_VISIBILITY.ALWAYS });",
-    // Цели — все токены в зоне поражения на том же этаже; без отдельной зоны — наступивший.
-    "const inside = (t) => { const s = scene.grid.size; const x = t.x + t.width * s / 2, y = t.y + t.height * s / 2;",
-    "  return x >= T.area.x && x <= T.area.x + T.area.width && y >= T.area.y && y <= T.area.y + T.area.height; };",
-    "const targets = T.area ? scene.tokens.filter((t) => inside(t) && (!tok.level || !t.level || t.level === tok.level)) : [tok];",
-    "try { rpgmPlayTrapFx({ fx: T.fx, from: T.from, area: T.area ?? T.plate, targets, wide: T.wide }); } catch (err) { console.warn(err); }",
-    "const lines = [];",
-    "const rolls = [];",
-    "for (const t of targets) {",
-    "  const who = foundry.utils.escapeHTML(t.name);",
-    "  const actor = t.actor;",
-    "  if (!actor?.system?.attributes?.hp) { lines.push(`<p><strong>${who}</strong>: ${T.manual}</p>`); continue; }",
-    "  let ok, detail;",
-    "  if (T.mode === \"attack\") {",
-    "    const r = await new Roll(`1d20 + ${T.bonus}`).evaluate();",
-    "    rolls.push(r);",
-    "    const ac = actor.system.attributes.ac?.value ?? 10;",
-    "    ok = r.total < ac;",
-    "    detail = `${ok ? \"промах\" : \"попадание\"} (${r.total} против КД ${ac})`;",
-    "  } else {",
-    "    const save = (await actor.rollSavingThrow({ ability: T.ability, target: T.dc }, { configure: false }))?.[0];",
-    "    ok = !!save && save.total >= T.dc;",
-    "    detail = `${ok ? \"успех\" : \"провал\"} (${save?.total ?? \"—\"} против ${T.dc})`;",
-    "  }",
-    "  const damages = [];",
-    "  for (const p of T.parts) {",
-    "    const r = await new Roll(p.formula).evaluate();",
-    "    rolls.push(r);",
-    "    const value = ok ? (T.mode === \"save\" && T.half ? Math.floor(r.total / 2) : 0) : r.total;",
-    "    if (value > 0) damages.push({ type: p.type || undefined, value });",
-    "  }",
-    "  const hp = actor.system.attributes.hp.value;",
-    "  if (damages.length) await actor.applyDamage(damages);",
-    "  const lost = hp - actor.system.attributes.hp.value;",
-    "  const got = [];",
-    "  if (!ok) for (const id of T.status) {",
-    "    const s = CONFIG.statusEffects.find((e) => e.id === id);",
-    "    if (!s) continue;",
-    "    await actor.toggleStatusEffect(id, { active: true });",
-    "    got.push(game.i18n.localize(s.name ?? id));",
-    "  }",
-    "  const pushed = !ok && T.push ? await rpgmPushToken(t, T.pushFrom, T.push) : 0;",
-    "  if (pushed) got.push(`отброшен на ${pushed} кл.`);",
-    "  lines.push(`<p><strong>${who}</strong>: ${detail}${T.parts.length ? `, −${lost} ОЗ` : \"\"}${got.length ? \", \" + got.join(\", \") : \"\"}.</p>`);",
-    "}",
-    "if (!targets.length) lines.push(\"<p><em>В зоне никого.</em></p>\");",
-    "await ChatMessage.create({ speaker: { alias: T.name }, flavor: T.head + lines.join(\"\"), rolls });",
-    "if (T.once) {",
-    "  st.off = true;",
-    "  await region.updateEmbeddedDocuments(\"RegionBehavior\", region.behaviors.map((b) => ({ _id: b.id, disabled: true })));",
-    "}",
-    "await scene.setFlag(\"world\", T.key, st);"
-  ].join("\n");
-}
-
-/**
- * Полоса вокруг ловушки: пассивное Восприятие ≥ detect останавливает токен и открывает зону всем; бросок Восприятия
- * или Расследования в полосе делает то же; бросок Ловкости рук или воровских инструментов ≥ disarmDc выключает ловушку.
- */
-function alertScript(trap: TrapSpec, trapRegion: string) {
-  const cfg = { key: trapKey(trap), name: trap.name, detect: trap.detect ?? 0, disarm: trap.disarmDc ?? 0, trap: trapRegion, clue: trap.clue ? `<p><em>${esc(trap.clue)}</em></p>` : "" };
-  return [
-    "const tok = event.data?.token;",
-    "if (!tok) return;",
-    `const T = ${js(cfg)};`,
-    "const st = foundry.utils.deepClone(scene.getFlag(\"world\", T.key) ?? {});",
-    "if (st.off) return;",
-    "const check = event.data.rpgmCheck;",
-    "let how;",
-    "if (!check) {",
-    "  " + NOT_DISPLACED,
-    "  const pp = tok.actor?.system?.skills?.prc?.passive ?? 0;",
-    "  if (st.found || !T.detect || pp < T.detect) return;",
-    "  if (event.user?.isSelf) tok.stopMovement();",
-    "  how = `пассивное Восприятие ${pp}`;",
-    "}",
-    "if (!game.users.activeGM?.isSelf) return;",
-    WHO, OWNERS, CHECK_LABEL,
-    "const trap = scene.regions.get(T.trap);",
-    "if (check && T.disarm && (check.skill === \"slt\" || check.tool === \"thief\")) {",
-    "  if (!st.found) return;",
-    "  if (check.total < T.disarm) return ChatMessage.create({ speaker: { alias: T.name }, whisper: to, content: `<p><strong>${who}</strong>: обезвредить не вышло.</p>` });",
-    "  st.off = true;",
-    "  await scene.setFlag(\"world\", T.key, st);",
-    "  if (trap) {",
-    "    await trap.updateEmbeddedDocuments(\"RegionBehavior\", trap.behaviors.map((b) => ({ _id: b.id, disabled: true })));",
-    "    await trap.update({ color: \"#7a7a7a\", name: `${trap.name} (обезврежена)` });",
-    "  }",
-    "  return ChatMessage.create({ speaker: { alias: T.name }, content: `<p><strong>${who}</strong> обезвреживает ловушку (${LABEL[check.skill ?? check.tool] ?? \"\"} ${check.total}).</p>` });",
-    "}",
-    "if (check) {",
-    "  if (st.found || !T.detect || ![\"prc\", \"inv\"].includes(check.skill) || check.total < T.detect) return;",
-    "  how = `${LABEL[check.skill]} ${check.total}`;",
-    "}",
-    "st.found = true;",
-    "await scene.setFlag(\"world\", T.key, st);",
-    "if (trap && trap.visibility !== CONST.REGION_VISIBILITY.ALWAYS) await trap.update({ visibility: CONST.REGION_VISIBILITY.ALWAYS });",
-    "await ChatMessage.create({ speaker: { alias: T.name }, whisper: to, content: `<p><strong>${who}</strong> замечает ловушку (${how}).</p>${T.clue}` });"
-  ].join("\n");
-}
-
-/** Поиск тайника: пассивное Восприятие в зоне или бросок Восприятия/Расследования ≥ DC — потайная дверь становится обычной. */
-function searchScript(puzzle: PuzzleSpec, walls: string[]) {
-  const cfg = { key: `rpgm-puzzle-${puzzle.id}`, name: puzzle.name, dc: puzzle.dc ?? 10, walls, found: `<p>${esc(puzzle.success ?? "В стене видна потайная дверь.")}</p>` };
-  return [
-    "const tok = event.data?.token;",
-    "if (!tok || !game.users.activeGM?.isSelf) return;",
-    `const T = ${js(cfg)};`,
-    "const st = foundry.utils.deepClone(scene.getFlag(\"world\", T.key) ?? {});",
-    "if (st.solved) return;",
-    "const check = event.data.rpgmCheck;",
-    CHECK_LABEL,
-    "let how;",
-    "if (check) {",
-    "  if (![\"prc\", \"inv\"].includes(check.skill) || check.total < T.dc) return;",
-    "  how = `${LABEL[check.skill]} ${check.total}`;",
-    "} else {",
-    "  " + NOT_DISPLACED,
-    "  const pp = tok.actor?.system?.skills?.prc?.passive ?? 0;",
-    "  if (pp < T.dc) return;",
-    "  how = `пассивное Восприятие ${pp}`;",
-    "}",
-    "st.solved = true;",
-    "await scene.setFlag(\"world\", T.key, st);",
-    "const walls = T.walls.filter((id) => scene.walls.has(id)).map((id) => ({ _id: id, door: 1, ds: 0 }));",
-    "if (walls.length) await scene.updateEmbeddedDocuments(\"Wall\", walls);",
-    WHO, OWNERS,
-    "await ChatMessage.create({ speaker: { alias: T.name }, whisper: to, content: `<p><strong>${who}</strong> находит тайник (${how}).</p>${T.found}` });"
-  ].join("\n");
 }
 
 const rect = (ids: GameplayIds, [x, y, w, h]: [number, number, number, number], hole = false) => ({
@@ -337,10 +115,23 @@ export function searchZone(level: Pick<ResolvedLevel, "cols" | "rows">, puzzle: 
   return grow(level, [puzzle.note[0], puzzle.note[1], 0, 0], 2);
 }
 
-export function gameplayRegions(map: ResolvedMap, level: ResolvedLevel, ids: GameplayIds) {
+/** Рычаг по умолчанию дёргают рукой, плиту — шагом. */
+export const plateUse = (puzzle: PuzzleSpec, plate: PuzzleSpec["plates"][number]) => plate.use ?? (puzzle.kind === "levers" ? "click" : "step");
+
+/** Механизм DAS «по щелчку»: игрок подходит и жмёт на регион, DAS шлёт хук darsh-loot.mechanismActuated. */
+export function dasClick(ids: Pick<GameplayIds, "stableId" | "mapId" | "moduleId">, key: string[], label: string) {
+  return {
+    _id: ids.stableId(ids.mapId, ...key, "das-click"), name: label, type: "darsh-loot.mechanism", disabled: false,
+    system: { label, reach: true, activation: "click", mode: "always", actions: [{ type: "sound", src: "sounds/lock.wav", volume: 0.6 }] },
+    flags: { [ids.moduleId]: { engine: "das" } }
+  };
+}
+
+export function gameplayRegions(map: ResolvedMap, level: ResolvedLevel, ids: GameplayIds, levelIds: Record<string, string> = {}) {
   const regions: Record<string, unknown>[] = [];
   const flags = (extra: Record<string, unknown>) => ({ [ids.moduleId]: { managed: true, level: level.id, ...extra } });
   const base = { levels: [ids.levelId], elevation: { bottom: null, top: null }, visibility: 0, hidden: false, locked: false };
+  const T = (name: Parameters<typeof bridgeType>[1]) => bridgeType(ids.moduleId, name);
 
   // Трудная местность: предмет проходим, шаг стоит вдвое дороже — путь токена Foundry учитывает это сам.
   for (const prop of level.props) {
@@ -363,8 +154,6 @@ export function gameplayRegions(map: ResolvedMap, level: ResolvedLevel, ids: Gam
     });
   }
 
-  // Флаг для модуля-моста: бросок навыка токена внутри такой зоны модуль передаёт её скрипту как event.data.rpgmCheck.
-  const CHECK = { [ids.moduleId]: { check: true } };
   for (const puzzle of level.puzzles) {
     const walls = puzzle.opens.map((id) => ids.doorWall(id));
     if (puzzle.kind === "search") {
@@ -375,32 +164,36 @@ export function gameplayRegions(map: ResolvedMap, level: ResolvedLevel, ids: Gam
         name: `Поиск: ${puzzle.name}`, color: "#4fa3d9", ...base,
         shapes: [rect(ids, zone)],
         behaviors: [{
-          _id: ids.stableId(ids.mapId, puzzle.id, "search-script"), name: `Поиск: ${puzzle.name} (DC ${puzzle.dc ?? 10})`, type: "executeScript", disabled: false,
-          system: { events: ["tokenMoveIn"], source: searchScript(puzzle, walls) }, flags: CHECK
+          _id: ids.stableId(ids.mapId, puzzle.id, "search-script"), name: `Поиск (DC ${puzzle.dc ?? 10})`, type: T("search"), disabled: false,
+          system: { puzzle: puzzle.id, dc: puzzle.dc ?? 10, skill: puzzle.skill ?? "", walls }
         }],
         flags: flags({ puzzle: puzzle.id, search: true, engine: "core" })
       });
       continue;
     }
-    const plateRegions: Record<string, string> = {};
-    for (const plate of puzzle.plates) plateRegions[plate.id] = ids.stableId(ids.mapId, level.id, "plate", puzzle.id, plate.id);
     for (const plate of puzzle.plates) {
       const label = plate.label ?? plate.id;
-      const behaviors: Record<string, unknown>[] = [
+      const use = plateUse(puzzle, plate);
+      const key = [puzzle.id, plate.id];
+      const behaviors: Record<string, unknown>[] = [];
+      // Надпись при шаге — только у плиты: рычаг шагом не переключается.
+      if (use === "step") behaviors.push({
+        _id: ids.stableId(ids.mapId, ...key, "text"), name: "Щелчок плиты", type: "displayScrollingText", disabled: false,
+        system: { events: ["tokenAnimateIn"], text: puzzle.kind === "levers" ? `Рычаг ${label}` : `Щёлк: ${label}`, color: "#ffd27a", visibility: 2, once: false }
+      });
+      behaviors.push(
         {
-          _id: ids.stableId(ids.mapId, puzzle.id, plate.id, "text"), name: "Щелчок плиты", type: "displayScrollingText", disabled: false,
-          system: { events: ["tokenAnimateIn"], text: puzzle.kind === "levers" ? `Рычаг ${label}` : `Щёлк: ${label}`, color: "#ffd27a", visibility: 2, once: false }
-        },
-        {
-          _id: ids.stableId(ids.mapId, puzzle.id, plate.id, "script"), name: `Головоломка: ${puzzle.name}`, type: "executeScript", disabled: false,
-          system: { events: ["tokenMoveIn"], source: plateScript(puzzle, plate.id, walls, plateRegions) }
+          // Только данные: какая плита какой головоломки. Порядок и условие мост проверяет по тайной части сводки.
+          _id: ids.stableId(ids.mapId, ...key, "script"), name: puzzle.kind === "levers" ? `Рычаг: ${label}` : `Плита: ${label}`, type: T("plate"), disabled: false,
+          system: { puzzle: puzzle.id, plate: plate.id, label, use }
         }
-      ];
+      );
+      if (use === "click") behaviors.push(dasClick(ids, key, puzzle.kind === "levers" ? `Рычаг: ${label}` : label));
       regions.push({
-        _id: plateRegions[plate.id],
-        name: `${puzzle.name}: ${label}`, color: "#e2a948", ...base,
+        _id: ids.stableId(ids.mapId, level.id, "plate", puzzle.id, plate.id),
+        name: `${puzzle.kind === "levers" ? "Рычаг" : "Плита"}: ${label}`, color: "#e2a948", ...base,
         shapes: [rect(ids, plate.rect)], behaviors,
-        flags: flags({ puzzle: puzzle.id, plate: plate.id })
+        flags: flags({ puzzle: puzzle.id, plate: plate.id, use })
       });
     }
   }
@@ -417,8 +210,8 @@ export function gameplayRegions(map: ResolvedMap, level: ResolvedLevel, ids: Gam
           system: { events: ["tokenAnimateIn"], text: trap.name, color: "#ff6a4a", visibility: 2, once: trap.once }
         },
         {
-          _id: ids.stableId(ids.mapId, trap.id, "script"), name: `Ловушка: ${trap.name}`, type: "executeScript", disabled: false,
-          system: { events: ["tokenMoveIn"], source: trapScript(level, trap, ids) }
+          _id: ids.stableId(ids.mapId, trap.id, "script"), name: `Ловушка: ${trap.name}`, type: T("trap"), disabled: false,
+          system: trapConfig(level, trap, ids, levelIds)
         }
       ],
       flags: flags({ trap: trap.id, engine: "core" })
@@ -431,8 +224,8 @@ export function gameplayRegions(map: ResolvedMap, level: ResolvedLevel, ids: Gam
       name: `Рядом ловушка: ${trap.name}`, color: "#e0873a", ...base,
       shapes: [rect(ids, grow(level, trap.rect, trap.alert)), rect(ids, trap.rect, true)],
       behaviors: [{
-        _id: ids.stableId(ids.mapId, trap.id, "alert-script"), name: `Заметить ловушку (${dcs})`, type: "executeScript", disabled: false,
-        system: { events: ["tokenMoveIn"], source: alertScript(trap, trapId) }, flags: CHECK
+        _id: ids.stableId(ids.mapId, trap.id, "alert-script"), name: `Заметить ловушку (${dcs})`, type: T("trapAlert"), disabled: false,
+        system: { trap: trap.id, region: trapId, name: trap.name, detect: trap.detect ?? 0, disarmDc: trap.disarmDc ?? 0, clue: trap.clue ?? "" }
       }],
       flags: flags({ trap: trap.id, alert: true, engine: "core" })
     });
@@ -496,6 +289,18 @@ export function gameplayNotes(level: ResolvedLevel, ids: GameplayIds) {
 
 // ── Журнал ГМа ──
 
+const SET_RU: Record<string, string> = { open: "открыть", closed: "закрыть", locked: "запереть", secret: "спрятать", on: "включить", off: "выключить", shown: "показать", hidden: "спрятать", play: "проиграть" };
+const TARGET_RU: Record<string, string> = { door: "дверь", region: "зону", tile: "тайл", light: "свет", sound: "звук", hazard: "опасную зону", state: "состояние карты", mechanism: "механизм", portal: "переход", reveal: "открыть тайное", say: "сказать" };
+
+/** Эффект словами: «открыть дверь bridge-gate», «сказать: Мост опускается». */
+export function effectText(e: Record<string, unknown>): string {
+  if (e.say !== undefined) return `${e.gm ? "шёпот ГМу" : "в чат"}: «${e.say}»`;
+  if (e.reveal !== undefined) return `открыть тайное: ${e.reveal}`;
+  const key = Object.keys(TARGET_RU).find((k) => e[k] !== undefined) ?? "";
+  if (key === "mechanism") return `механизм ${e.mechanism} → ${e.set}`;
+  return `${SET_RU[String(e.set ?? "on")] ?? e.set} ${TARGET_RU[key] ?? key} ${e[key]}${e.level ? ` (этаж ${e.level})` : ""}`;
+}
+
 const list = (items: string[]) => (items.length ? `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>` : "");
 
 function puzzlePage(map: ResolvedMap, level: ResolvedLevel, p: PuzzleSpec) {
@@ -504,17 +309,18 @@ function puzzlePage(map: ResolvedMap, level: ResolvedLevel, p: PuzzleSpec) {
   const how: Record<PuzzleSpec["kind"], string> = {
     sequence: `Встаньте на плиты по порядку: <strong>${esc((p.order ?? []).map((id) => p.plates.find((pl) => pl.id === id)?.label ?? id).join(" → "))}</strong>. Неверная плита сбрасывает прогресс.`,
     pressure: "Все плиты должны быть заняты токенами одновременно. Подойдут и призванные существа, и брошенный на плиту тяжёлый предмет — тогда ГМ открывает дверь вручную.",
-    levers: `Шаг на рычаг переключает его. Решение — включены ровно: <strong>${esc((p.target ?? []).map((id) => p.plates.find((pl) => pl.id === id)?.label ?? id).join(", ") || "ни один")}</strong>.`,
+    levers: `Рычаг дёргают рукой (кнопка «Использовать» на фишке рядом или щелчок DAS), плиту — шагом. Решение — включены ровно: <strong>${esc((p.target ?? []).map((id) => p.plates.find((pl) => pl.id === id)?.label ?? id).join(", ") || "ни один")}</strong>.`,
+    condition: `Решено, когда механизмы карты стоят так: <strong>${esc([...(p.when?.all ?? []), ...(p.when?.any ?? []).map((t) => `или ${t}`), ...(p.when?.none ?? []).map((t) => `не ${t}`)].join(", "))}</strong>. Мост проверяет условие после каждого переключения механизма.`,
     search: `Срабатывает само: персонаж с пассивным Восприятием от ${p.dc ?? 10} входит в синюю зону поиска — потайная дверь становится обычной, игрок получает шёпот. Остальные ищут броском Восприятия или Расследования, стоя в зоне (с модулем rpg-maker-bridge результат засчитывается сам). Вручную: тип стены «Дверь» вместо «Потайная».`
   };
-  void map;
   return [
     `<p><em>${PUZZLE_KIND[p.kind]}</em></p>`,
     p.hint ? `<h3>Что видят игроки</h3><blockquote>${esc(p.hint)}</blockquote>` : "",
     `<h3>Решение</h3><p>${esc(p.solution)}</p><p>${how[p.kind]}</p>`,
     plates.length ? `<h3>Плиты и рычаги</h3>${list(plates)}` : "",
-    `<h3>Открывает</h3>${list(opens.map(esc))}`,
-    `<p>${p.kind !== "search" ? "Срабатывает само (скрипт региона у ГМа). " : ""}Сбросить: <code>canvas.scene.unsetFlag("world", "rpgm-puzzle-${p.id}")</code>.</p>`
+    opens.length ? `<h3>Открывает</h3>${list(opens.map(esc))}` : "",
+    p.effects.length ? `<h3>Что ещё меняет решение</h3>${list(p.effects.map((e) => esc(effectText(e))))}` : "",
+    `<p>${p.kind !== "search" ? "Срабатывает само: решение проверяет модуль rpg-maker-bridge у активного ГМа по тайной части сводки. " : ""}Сбросить: <code>game.modules.get("rpg-maker-bridge").api.resetPuzzle("${map.spec.id}/${level.id}/${p.id}")</code>.</p>`
   ].join("");
 }
 
@@ -533,7 +339,7 @@ function trapPage(t: TrapSpec) {
       "В чате одна карточка: успех или провал, кости урона и итог по ОЗ. Без листа персонажа — кнопки броска.",
       t.once ? "Срабатывает один раз, потом выключается." : "Срабатывает каждый раз."
     ]),
-    `<p>Выключить: поведения региона «Ловушка: ${esc(t.name)}». Сбросить: <code>canvas.scene.unsetFlag("world", "rpgm-trap-${t.id}")</code>.</p>`,
+    `<p>Выключить: поведения региона «Ловушка: ${esc(t.name)}». Сбросить: <code>game.modules.get("rpg-maker-bridge").api.resetTrap("${t.id}")</code>.</p>`,
     "<p>Активные броски засчитывает модуль rpg-maker-bridge; без него решайте по броску сами.</p>"
   ].join("");
 }

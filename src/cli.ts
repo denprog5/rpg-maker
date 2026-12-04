@@ -15,7 +15,7 @@ const HELP = `rpgm — сборка карт для Foundry VTT 14
 
 Карты:
   rpgm new <id> [--name "Имя"] [--cols 30 --rows 20] [--style dark-dungeon]   заготовка maps/<id>/map.yaml
-  rpgm check <карта>                       проверить «Стандарт карты v1» без рендера
+  rpgm check <карта>                       проверить «Стандарт карты v2» без рендера
   rpgm describe <карта> [--room id] [--level id] [--json]
                                            текстовый план комнат: сетка с буквами предметов, стены, двери,
                                            у какой стены стоит предмет, куда смотрит, на чём лежит
@@ -23,13 +23,33 @@ const HELP = `rpgm — сборка карт для Foundry VTT 14
                                            собрать фон, scene.json, .dd2vtt, превью и отчёт в out/<id>/
   rpgm look <карта> <комната…> [--ppc 48] крупный план комнат с фона последней сборки (без пересборки);
                                            build сам кладёт preview-review.webp — изменённые комнаты и с замечаниями
-  rpgm deploy <карта> [--dry-run] [--host user@host] [--remote dir]
-                                           загрузить сборку в data/Data/assets/maps/<id>/ на сервере
+  rpgm deploy <карта> [--dry-run] [--journal world|none] [--host user@host] [--remote dir]
+                                           загрузить сборку в data/Data/assets/maps/<id>/ на сервере;
+                                           --journal none — без журнала ГМа (тайное только в сводке)
+  rpgm brief <карта> [--secret] [--json]   сводка для мастера и ИИ-мастера: адреса, выходы, механизмы, слоты;
+                                           пробелы (пустые боевые комнаты, слоты без пожеланий) — предупреждениями
   rpgm list                                карты и стиль-паки
+
+Кампании (campaigns/<id>/campaign.yaml):
+  rpgm campaign new <id> [--name "Имя"]    заготовка кампании
+  rpgm campaign check <id>                 правила L1–L3, K1–K2, Q1–Q2, W1, S3, C1–C2, N1 и проверки всех карт
+  rpgm campaign graph <id>                 граф мест, связей, ключей и заданий одной страницей (out/campaigns/<id>/graph.html)
+  rpgm campaign build <id> [--force]       пересобрать изменившиеся карты, сводки, граф, значки меток и журнал заготовок заданий
+  rpgm campaign brief <id> [--secret] [--json]   сводка кампании
+  rpgm campaign deploy <id> [--dry-run] [--journal world|none]   выгрузить все карты и сводку кампании
+  rpgm campaign pack <id> [--journal world|none]  архив кампании для другого мира (out/<id>-campaign.zip)
+  rpgm campaign cast <id> [--dry-run] [--force]   портреты ролей cast через Codex (одна сессия, только недостающие);
+                                           фишку из портрета вырезает сборка
 
 Генераторы и импорт:
   rpgm gen dungeon <id> [--cols 40 --rows 30 --rooms 9 --seed 1 --furnish]
   rpgm gen cave <id> [--cols 40 --rows 30 --seed 1]
+  rpgm gen tiers <id> [--tiers 3 --pits 1 --cols 48 --rows 36 --rooms 7]   ярусы подземелья: лестницы и провалы между этажами
+  rpgm gen building <id> --purpose tavern|inn|smithy|shop|shrine|temple|elder|guild|barracks|house|shed|tower [--floors 2 --cellar --furnish]
+  rpgm gen settlement <id> [--size hamlet|village|town --river --wall --simple --furnish]   улицы, площадь, здания, слоты, день и ночь
+  rpgm gen encounter <id> --kind road|clearing|ford|camp|cave-mouth|ruins|alley   поле для встречи в пути
+  rpgm gen overland <id> [--cols 24 --rows 18 --miles 6 --image основа.webp --climate temperate|cold|dry --campaign <id> --site <место>]
+  rpgm gen theater <id> --image картинка.webp [--sound путь --text "читать вслух"]   сцена-иллюстрация без сетки
   rpgm furnish <карта> [--seed 1]          расставить мебель по типам комнат
   rpgm import watabou <файл.json> <id> [--scale 2] [--furnish]   импорт One Page Dungeon (JSON)
   rpgm import donjon <файл.json> <id> [--scale 2] [--furnish]    импорт donjon (JSON)
@@ -52,11 +72,12 @@ const HELP = `rpgm — сборка карт для Foundry VTT 14
 
 Прочее:
   rpgm editor [--port 5317]                веб-редактор карт
-  rpgm schema                              JSON Schema для map.yaml и pack.yaml в schemas/
+  rpgm schema                              JSON Schema для map.yaml, pack.yaml и campaign.yaml в schemas/
   rpgm setup-foundry [путь к FoundryVTT-Node-*.zip]
                                            распаковать код Foundry в vendor/ для проверки схемы
   rpgm module pack                         собрать модуль-мост в out/rpg-maker-bridge.zip
   rpgm module macro                        тот же мост одним макросом (без установки модуля)
+  rpgm module slots-macro                  макрос «Расставить по слотам» (окно моста 2.1: фишки существ на слоты)
   rpgm module install --yes                загрузить модуль в data/Data/modules/ на сервере
 `;
 
@@ -84,7 +105,11 @@ async function main(argv: string[]) {
       port: { type: "string" }, verbose: { type: "boolean", short: "v" }, json: { type: "boolean" }, yes: { type: "boolean" }, scale: { type: "string" },
       batch: { type: "string" }, "no-sheets": { type: "boolean" },
       ppc: { type: "string" }, "max-ppc": { type: "string" }, license: { type: "string" }, filter: { type: "string" },
-      limit: { type: "string" }, tag: { type: "string" }, room: { type: "string" }, level: { type: "string" }, kind: { type: "string" }, link: { type: "boolean" }, size: { type: "string" }, source: { type: "string" }, map: { type: "string" }
+      journal: { type: "string" }, secret: { type: "boolean" }, gaps: { type: "boolean" }, open: { type: "boolean" }, parties: { type: "string" },
+      limit: { type: "string" }, tag: { type: "string" }, room: { type: "string" }, level: { type: "string" }, kind: { type: "string" }, link: { type: "boolean" }, size: { type: "string" }, source: { type: "string" }, map: { type: "string" },
+      purpose: { type: "string" }, floors: { type: "string" }, cellar: { type: "boolean" }, tiers: { type: "string" }, pits: { type: "string" },
+      river: { type: "boolean" }, wall: { type: "boolean" }, simple: { type: "boolean" }, miles: { type: "string" }, image: { type: "string" },
+      campaign: { type: "string" }, site: { type: "string" }, climate: { type: "string" }, sound: { type: "string" }, text: { type: "string" }
     }
   });
   const num = (v: unknown, d: number) => (v === undefined ? d : Number(v));
@@ -108,6 +133,75 @@ async function main(argv: string[]) {
       }
       printIssues(map.issues.items, Boolean(values.verbose));
       return report.errors ? 1 : 0;
+    }
+
+    case "brief": {
+      const specPath = findSpec(positionals[0] ?? "", ROOT);
+      const { map } = checkMap(specPath, ROOT);
+      const { buildBrief } = await import("./brief/brief.ts");
+      const { formatBrief, briefGaps } = await import("./brief/format.ts");
+      const brief = buildBrief(map, "check");
+      if (values.json) { console.log(JSON.stringify(values.secret ? brief : brief.open, null, 2)); return 0; }
+      console.log(formatBrief(map, brief.open, brief.secret, Boolean(values.secret)));
+      return briefGaps(brief.open, brief.secret).length && values.gaps ? 1 : 0;
+    }
+
+    case "campaign": {
+      const sub = positionals[0];
+      const target = positionals[1] ?? "";
+      const journal = ((values.journal as string | undefined) ?? "world") as "world" | "none";
+      if (sub === "new") {
+        const { scaffoldCampaign } = await import("./campaign/scaffold.ts");
+        console.log(`→ ${relative(process.cwd(), scaffoldCampaign(ROOT, target, { name: values.name as string | undefined }))}`);
+        return 0;
+      }
+      const { loadCampaign, checkCampaign, campaignBrief, campaignGraphHtml } = await import("./campaign/campaign.ts");
+      if (sub === "check" || sub === "graph" || sub === "brief") {
+        const c = loadCampaign(target, ROOT);
+        checkCampaign(c);
+        if (sub === "graph") {
+          const dir = join(ROOT, "out", "campaigns", c.spec.id);
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, "graph.html"), campaignGraphHtml(c));
+          console.log(`→ ${relative(process.cwd(), join(dir, "graph.html"))}`);
+        } else if (sub === "brief") {
+          const b = campaignBrief(c);
+          console.log(JSON.stringify(values.secret ? b : b.open, null, 2));
+          return 0;
+        }
+        const errors = c.issues.errors.length;
+        console.log(`${c.spec.name}: мест ${c.spec.sites.length}, карт ${c.maps.size}, связей ${c.spec.links.length}; ошибок ${errors}, предупреждений ${c.issues.items.filter((i) => i.severity === "warn").length}`);
+        for (const [id, cm] of c.maps) console.log(`  карта ${id}: ошибок ${cm.report.errors}, предупреждений ${cm.report.warnings}`);
+        printIssues(c.issues.items, Boolean(values.verbose));
+        return errors ? 1 : 0;
+      }
+      if (sub === "build") {
+        const { buildCampaign } = await import("./campaign/build.ts");
+        const r = await buildCampaign(target, { root: ROOT, force: Boolean(values.force) });
+        console.log(`${r.campaign.spec.name}: собрано ${r.built.join(", ") || "—"}; без изменений ${r.skipped.join(", ") || "—"}; ошибок ${r.errors}, предупреждений ${r.warnings}`);
+        printIssues(r.campaign.issues.items, Boolean(values.verbose));
+        console.log(`→ ${relative(process.cwd(), r.outDir)}: campaign-brief.json, campaign-brief.secret.json, graph.html, report.md`);
+        return r.errors ? 1 : 0;
+      }
+      if (sub === "deploy") {
+        const { deployCampaign } = await import("./campaign/build.ts");
+        return deployCampaign(target, { root: ROOT, dryRun: Boolean(values["dry-run"]), host: values.host as string | undefined, remote: values.remote as string | undefined, journal });
+      }
+      if (sub === "cast") {
+        const c = loadCampaign(target, ROOT);
+        if (!c.spec.cast.length) { console.log("В кампании нет cast: опишите роли (id, name, look, for) в campaign.yaml"); return 0; }
+        const { generateCast } = await import("./campaign/cast.ts");
+        const style = c.spec.style ?? [...c.maps.values()][0]?.map.spec.style;
+        const pack = style ? loadPack(style, ROOT) : undefined;
+        const r = await generateCast(c.dir, c.spec.cast, pack, { force: Boolean(values.force), dryRun: Boolean(values["dry-run"]) });
+        return r.failed.length ? 1 : 0;
+      }
+      if (sub === "pack") {
+        const { packCampaign } = await import("./campaign/build.ts");
+        console.log(`→ ${relative(process.cwd(), await packCampaign(target, { root: ROOT, journal }))}`);
+        return 0;
+      }
+      throw new Error("Использование: rpgm campaign new|check|graph|build|brief|cast|deploy|pack <id>");
     }
 
     case "look": {
@@ -152,7 +246,9 @@ async function main(argv: string[]) {
     case "deploy": {
       const { deployMap } = await import("./deploy/deploy.ts");
       const specPath = findSpec(positionals[0] ?? "", ROOT);
-      return deployMap(specPath, { root: ROOT, dryRun: Boolean(values["dry-run"]), host: values.host as string | undefined, remote: values.remote as string | undefined });
+      const journal = (values.journal as string | undefined) ?? "world";
+      if (journal !== "world" && journal !== "none") throw new Error("--journal world|none");
+      return deployMap(specPath, { root: ROOT, dryRun: Boolean(values["dry-run"]), host: values.host as string | undefined, remote: values.remote as string | undefined, journal });
     }
 
     case "new": {
@@ -166,13 +262,22 @@ async function main(argv: string[]) {
 
     case "gen": {
       const [kind, id] = positionals;
-      if (!id) throw new Error("Использование: rpgm gen dungeon|cave <id>");
+      if (!id) throw new Error("Использование: rpgm gen dungeon|cave|tiers|building|settlement|encounter|overland|theater <id>");
       const { generateMap } = await import("./generate/index.ts");
+      const needs: string[] = [];
+      const overland = kind === "overland";
       const path = generateMap(ROOT, kind, id, {
-        cols: num(values.cols, 40), rows: num(values.rows, 30), rooms: num(values.rooms, 9),
-        seed: num(values.seed, 1), furnish: Boolean(values.furnish), style: (values.style as string) ?? "dark-dungeon", force: Boolean(values.force)
+        cols: num(values.cols, overland ? 24 : 40), rows: num(values.rows, overland ? 18 : 30), rooms: num(values.rooms, 9),
+        seed: num(values.seed, 1), furnish: Boolean(values.furnish), style: (values.style as string) ?? "dark-dungeon", force: Boolean(values.force),
+        name: values.name as string | undefined, purpose: values.purpose as string | undefined, floors: values.floors ? Number(values.floors) : undefined,
+        cellar: values.cellar as boolean | undefined, tiers: values.tiers ? Number(values.tiers) : undefined, pits: values.pits ? Number(values.pits) : undefined,
+        size: values.size as string | undefined, river: Boolean(values.river), wall: Boolean(values.wall), simple: Boolean(values.simple),
+        miles: values.miles ? Number(values.miles) : undefined, image: values.image as string | undefined, climate: values.climate as "temperate" | undefined,
+        campaign: values.campaign as string | undefined, site: values.site as string | undefined, sound: values.sound as string | undefined,
+        text: values.text as string | undefined, kind: values.kind as string | undefined, needs
       });
-      console.log(`Создано: ${relative(process.cwd(), path)}. Дальше: rpgm build ${id}`);
+      console.log(`Создано: ${relative(process.cwd(), path)}. Дальше: rpgm check ${id}, затем rpgm build ${id}`);
+      if (needs.length) console.log(`Нужны ассеты (уличный пак): ${[...new Set(needs)].join(", ")}. Без них — пустые улицы. Проверьте rpgm lib list, затем rpgm asset gen.`);
       return 0;
     }
 
@@ -213,7 +318,9 @@ async function main(argv: string[]) {
       mkdirSync(join(ROOT, "schemas"), { recursive: true });
       writeFileSync(join(ROOT, "schemas/map.schema.json"), JSON.stringify(mapJsonSchema(), null, 2) + "\n");
       writeFileSync(join(ROOT, "schemas/pack.schema.json"), JSON.stringify(packJsonSchema(), null, 2) + "\n");
-      console.log("Записано: schemas/map.schema.json, schemas/pack.schema.json");
+      const { campaignJsonSchema } = await import("./campaign/schema.ts");
+      writeFileSync(join(ROOT, "schemas/campaign.schema.json"), JSON.stringify(campaignJsonSchema(), null, 2) + "\n");
+      console.log("Записано: schemas/map.schema.json, schemas/pack.schema.json, schemas/campaign.schema.json");
       return 0;
     }
 
@@ -227,11 +334,12 @@ async function main(argv: string[]) {
       const sub = positionals[0] ?? "pack";
       if (sub === "pack") { console.log(`Модуль собран: ${relative(process.cwd(), await mod.packModule(ROOT))}`); return 0; }
       if (sub === "macro") { console.log(`Макрос: ${relative(process.cwd(), mod.writeMacro(ROOT))} — вставьте в макрос типа «Скрипт» в Foundry`); return 0; }
+      if (sub === "slots-macro") { console.log(`Макрос: ${relative(process.cwd(), mod.writeSlotsMacro(ROOT))} — «Расставить по слотам», вставьте в макрос типа «Скрипт»`); return 0; }
       if (sub === "install") {
         if (!values.yes && !values["dry-run"]) throw new Error("Установка меняет папку modules на сервере. Повторите с --yes (или --dry-run для просмотра команд)");
         return mod.installModule(ROOT, { host: values.host as string | undefined, remote: values.remote as string | undefined, dryRun: Boolean(values["dry-run"]) });
       }
-      throw new Error("Использование: rpgm module pack|macro|install");
+      throw new Error("Использование: rpgm module pack|macro|slots-macro|install");
     }
 
     case "list": {

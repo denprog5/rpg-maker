@@ -1,6 +1,7 @@
 // Проверка сцены настоящей моделью данных Foundry из лицензионного дистрибутива.
 // Код Foundry лежит только локально в vendor/foundry (см. `rpgm setup-foundry`) и не попадает в Git.
 import { existsSync } from "node:fs";
+import { BRIDGE_FIELDS } from "../../foundry-module/rpg-maker-bridge/scripts/fields.mjs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -59,7 +60,9 @@ export const BEHAVIOR_FIELDS: Record<string, string[]> = {
   "darsh-loot.trap": ["label", "actor", "activity", "triggerRegion", "activation", "minSize", "height", "source", "initiative", "effectRegion",
     "armed", "rearm", "delay", "triggeredAt", "disarmDc", "failure", "disarmed", "hidden"],
   "darsh-loot.trapTrigger": ["trap"],
-  "darsh-loot.mechanism": ["label", "reach", "hidden", "activation", "minSize", "mode", "active", "used", "tile", "imageOff", "imageOn", "sound", "actions"]
+  "darsh-loot.mechanism": ["label", "reach", "hidden", "activation", "minSize", "mode", "active", "used", "tile", "imageOff", "imageOn", "sound", "actions"],
+  // Собственные типы модуля-моста (rpg-maker 2): данные без кода, логика в модуле.
+  ...Object.fromEntries(Object.entries(BRIDGE_FIELDS).map(([name, fields]) => [`rpg-maker-bridge.${name}`, fields]))
 };
 export const REGION_EVENTS = [
   "tokenEnter", "tokenExit", "tokenMoveIn", "tokenMoveOut", "tokenMoveWithin", "tokenAnimateIn", "tokenAnimateOut",

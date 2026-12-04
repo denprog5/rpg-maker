@@ -206,16 +206,16 @@ describe("скрипты регионов не исполняют данные �
     expect(Trap.safeParse({ ...base, damage: "2d6 fire]]<img src=x onerror=alert(1)>" }).success).toBe(false);
   });
 
-  it("подпись рычага с ` и ${ остаётся строкой", () => {
+  it("подпись рычага с ` и ${ — только данные поведения, кода в регионах нет", () => {
     const evil = "`${globalThis.pwned = 1}`";
     const map = resolveMap(twoRooms((s) => {
       s.levels[0].openings[0].state = "locked";
       s.levels[0].puzzles = [{ id: "lv", name: "Рычаги", kind: "levers", plates: [{ id: "a", rect: [16, 3, 1, 1], label: evil }], target: ["a"], opens: ["door"], solution: "a" }];
     }), pack);
     const ids = { mapId: "m", levelId: "l", doorWall: () => "w", stableId: (...p: string[]) => p.join("-").slice(0, 16), px: (v: number) => v * 100, moduleId: "rpg-maker-bridge" };
-    const regions = gameplayRegions(map, map.levels[0], ids) as { behaviors: { type: string; system: { source?: string } }[] }[];
-    const source = regions.flatMap((r) => r.behaviors).find((b) => b.type === "executeScript")!.system.source!;
-    expect(source).toContain(`const LABEL = ${JSON.stringify(evil)};`);
-    expect(() => new Function("event", "behavior", `return (async () => {${source}})`)).not.toThrow();
+    const regions = gameplayRegions(map, map.levels[0], ids) as { behaviors: { type: string; system: Record<string, unknown> }[] }[];
+    const behaviors = regions.flatMap((r) => r.behaviors);
+    expect(behaviors.some((b) => b.type === "executeScript" || b.type === "executeMacro")).toBe(false);
+    expect(behaviors.find((b) => b.type === "rpg-maker-bridge.plate")!.system.label).toBe(evil);
   });
 });

@@ -1,7 +1,11 @@
 // Схема MapSpec — единственного источника истины для карты.
 // Координаты стен, проёмов и площадей заданы в клетках сетки, начало — верхний левый угол.
+import { OverlandSpec, TheaterSpec } from "./world.ts";
 import { z } from "zod";
 import { applyTrapPreset, TRAP_PRESET_IDS } from "./trap-presets.ts";
+import {
+  Ambience, Building, Effect, Hazard, MapState, Mechanism, Portal, Roof, Severity, Slot, SlotMode, Sound, Stair, Tile
+} from "./entities.ts";
 
 const int = z.number().int();
 export const GridPoint = z.tuple([int, int]);
@@ -32,6 +36,11 @@ export const Area = z.object({
   mood: z.string().optional(),
   /** Тип помещения для автомебели: crypt, tavern, library, temple, storage, guard, cave … */
   theme: z.string().optional(),
+  /**
+   * Звук комнаты: петля на всю комнату, за стены не слышна (AmbientSound с walls). Строка — путь в Data Foundry,
+   * объект — с громкостью; "none" — без звука темы пака (sounds в pack.yaml по theme или function комнаты).
+   */
+  sound: z.union([z.string(), z.object({ src: z.string(), volume: z.number().min(0).max(1).default(0.4), hidden: z.boolean().default(false) })]).optional(),
   notes: z.string().optional(),
   /** Что видят игроки при входе: текст, который ГМ читает вслух (журнал ГМа и gm-guide.html). */
   read: z.string().optional(),
@@ -39,7 +48,15 @@ export const Area = z.object({
   /** Тайная комната: вход только через потайную дверь или головоломку, внутри — тайник. */
   secret: z.boolean().default(false),
   /** Комната для боя: нужны укрытия и свободное место. По умолчанию — комната от 100 клеток. */
-  combat: z.boolean().optional()
+  combat: z.boolean().optional(),
+  /** Назначение тегами: kitchen, armory, shrine, lair, tavern-hall… Уходит в сводку мастера. */
+  function: z.array(z.string()).default([]),
+  /** Факты только для мастера: что здесь на самом деле. В открытую часть сводки не попадают. */
+  secrets: z.array(z.string()).default([]),
+  /** Крыша над комнатой: материал (thatch, shingle, tile, slate). Короткая запись roofs[] этажа. */
+  roof: z.string().optional(),
+  /** Боевая комната без слота encounter — пусто намеренно (правило S2). */
+  quiet: z.boolean().optional()
 }).refine((a) => a.rect || a.rects?.length, { message: "Площадь требует rect или rects" });
 
 export const OPENING_KINDS = ["door", "secret", "window", "arch", "open"] as const;
@@ -149,7 +166,11 @@ export const Scatter = z.object({
 });
 
 export const Light = z.object({
+  /** Имя источника: на него ссылаются эффекты механизмов и состояния карты. */
+  id: z.string().regex(/^[A-Za-z0-9_-]+$/).optional(),
   at: Vec2,
+  /** Источник погашен с начала (его зажжёт механизм или состояние). */
+  off: z.boolean().optional(),
   preset: z.string(),
   dim: z.number().optional(),
   bright: z.number().optional(),
@@ -196,7 +217,9 @@ export const Plate = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]+$/),
   rect: Rect,
   /** Подпись для ГМа и бегущий текст над плитой. */
-  label: z.string().optional()
+  label: z.string().optional(),
+  /** step — наступить (плита), click — подойти и дёрнуть рукой (рычаг). По умолчанию у рычагов click, у плит step. */
+  use: z.enum(["step", "click"]).optional()
 });
 
 export const Puzzle = z.object({
@@ -208,12 +231,16 @@ export const Puzzle = z.object({
    * levers — каждый шаг на рычаг переключает его; решено, когда включены ровно target.
    * search — без механики: ГМ открывает дверь после проверки с DC dc.
    */
-  kind: z.enum(["sequence", "pressure", "levers", "search"]),
+  kind: z.enum(["sequence", "pressure", "levers", "search", "condition"]),
   plates: z.array(Plate).default([]),
   order: z.array(z.string()).optional(),
   target: z.array(z.string()).optional(),
+  /** condition: условие над состояниями механизмов карты: { all: ["lever-a: on", "lever-c: on"] }. */
+  when: z.object({ all: z.array(z.string()).optional(), any: z.array(z.string()).optional(), none: z.array(z.string()).optional() }).optional(),
   /** id проёмов (потайных или запертых дверей), которые открываются при решении. */
-  opens: z.array(z.string()).min(1),
+  opens: z.array(z.string()).default([]),
+  /** Другие эффекты решения: тайл, свет, опасная зона, состояние карты. */
+  effects: z.array(Effect).default([]),
   /** Что видят игроки: надпись, рисунок, слух. */
   hint: z.string().optional(),
   /** Ответ для ГМа. */
@@ -228,7 +255,7 @@ export const Puzzle = z.object({
   zone: Rect.optional(),
   /** Точка булавки ГМа, в клетках. По умолчанию — центр первой плиты. */
   note: Vec2.optional()
-});
+}).refine((p) => p.opens.length || p.effects.length, { message: "головоломка должна что-то открывать: opens или effects", path: ["opens"] });
 
 /** Состояния dnd5e, которые ловушка накладывает при проваленном спасброске. */
 export const TRAP_STATUSES = [
@@ -278,11 +305,18 @@ const TrapObject = z.object({
   /** Эффект Sequencer (база JB2A), например "jb2a.fire_jet". По умолчанию — по типу урона; "none" — без эффекта. */
   fx: z.string().optional(),
   /** Срабатывает один раз. */
-  once: z.boolean().default(false)
+  once: z.boolean().default(false),
+  /**
+   * Тяжесть вместо чисел: setback, dangerous, deadly. DC и урон считаются по уровню группы (partyLevel карты при сборке,
+   * реальной группы — в мосте). Явные save, attack и damage без severity остаются как есть.
+   */
+  severity: Severity.optional(),
+  /** Яма-переход: падение на этаж ниже (changeLevel). */
+  drop: z.object({ to: z.string() }).optional()
 });
 
-export const Trap = z.preprocess(applyTrapPreset, TrapObject.refine((t) => t.save || t.attack, {
-  message: "ловушке нужен спасбросок save или атака attack (или пресет preset)", path: ["save"]
+export const Trap = z.preprocess(applyTrapPreset, TrapObject.refine((t) => t.save || t.attack || t.severity, {
+  message: "ловушке нужен спасбросок save, атака attack, тяжесть severity или пресет preset", path: ["save"]
 }));
 
 /** Телепорт ядра Foundry: шаг в from переносит токен в to (с вопросом, если ask). */
@@ -305,11 +339,18 @@ export const Loot = z.object({
   at: Vec2,
   /** Предмет на карте (сундук), к которому относится тайник. */
   prop: z.string().optional(),
-  items: z.array(z.string()).min(1),
+  /** Вещи, закреплённые автором (fixed). Без них тайник наполняет мастер по ценности tier. */
+  items: z.array(z.string()).default([]),
+  /** Ценность: minor, major, hoard. Содержимое подбирает мастер по уровню группы. */
+  tier: z.enum(["minor", "major", "hoard"]).optional(),
+  tags: z.array(z.string()).default([]),
+  mode: SlotMode.optional(),
+  /** Тайник спрятан: в открытую часть сводки не попадает. */
+  hidden: z.boolean().optional(),
   /** Замок или ловушка на сундуке, для ГМа. */
   lock: z.string().optional(),
   notes: z.string().optional()
-});
+}).refine((l) => l.items.length || l.tier, { message: "тайнику нужны вещи items или ценность tier", path: ["items"] });
 
 export const Level = z.object({
   id: z.string().regex(/^[A-Za-z0-9-]+$/),
@@ -328,16 +369,38 @@ export const Level = z.object({
   puzzles: z.array(Puzzle).default([]),
   traps: z.array(Trap).default([]),
   teleports: z.array(Teleport).default([]),
-  loot: z.array(Loot).default([])
+  loot: z.array(Loot).default([]),
+  /** Переходы на другие карты кампании. */
+  portals: z.array(Portal).default([]),
+  mechanisms: z.array(Mechanism).default([]),
+  hazards: z.array(Hazard).default([]),
+  /** Места для жизни: кто здесь стоит, где бой, где лавка. На сцене ничего не создают. */
+  slots: z.array(Slot).default([]),
+  tiles: z.array(Tile).default([]),
+  roofs: z.array(Roof).default([]),
+  sounds: z.array(Sound).default([]),
+  buildings: z.array(Building).default([])
 });
 
 export const BorderOpening = z.object({ a: GridPoint, b: GridPoint, level: z.string().optional() });
 
+export const MAP_SCALES = ["tactical", "settlement", "overland", "theater"] as const;
+
 export const MapSpec = z.object({
-  id: z.string().regex(/^[a-z0-9-]+$/, "id — латиница, цифры и дефис"),
+  id: z.string().regex(/^[a-z0-9-]+$/, "id — латиница, цифры и дефис").refine((id) => !id.startsWith("campaign--"), "префикс campaign-- занят папками кампаний"),
   name: z.string(),
   version: z.string().default("1"),
   approval: z.enum(["draft", "approved"]).default("draft"),
+  /** Масштаб: tactical — бой по клеткам, settlement — поселение, overland и theater — свои конвейеры (src/overland). */
+  scale: z.enum(MAP_SCALES).default("tactical"),
+  /** scale: overland — гексы, местность, места, дороги и подписи. */
+  overland: OverlandSpec.optional(),
+  /** scale: theater — картинка, звук и текст без сетки. */
+  theater: TheaterSpec.optional(),
+  /** На какие уровни группы рассчитана карта: по середине считаются числа тяжести при сборке. */
+  partyLevel: z.tuple([int.min(1).max(20), int.min(1).max(20)]).optional(),
+  /** Теги жанра и тона: подсказка мастеру. */
+  genre: z.array(z.string()).default([]),
   style: z.string(),
   grid: z.object({
     cols: int.positive(),
@@ -355,6 +418,11 @@ export const MapSpec = z.object({
   /** Свои наборы мебели карты: дополняют и переопределяют sets стиль-пака. */
   sets: z.record(z.string(), FurnitureSet).default({}),
   levels: z.array(Level).min(1),
+  /** Лестницы, люки, верёвки между этажами этой сцены. */
+  stairs: z.array(Stair).default([]),
+  /** Именованные состояния карты: «ночь», «затоплено», «после набега». */
+  states: z.array(MapState).default([]),
+  ambience: Ambience.optional(),
   entrance: BorderOpening.optional(),
   exit: BorderOpening.optional(),
   spawn: IntRect.optional(),
@@ -394,6 +462,10 @@ export type PuzzleSpec = z.infer<typeof Puzzle>;
 export type TrapSpec = z.infer<typeof Trap>;
 export type TeleportSpec = z.infer<typeof Teleport>;
 export type LootSpec = z.infer<typeof Loot>;
+export type PlateSpec = z.infer<typeof Plate>;
+export type {
+  AmbienceSpec, BuildingSpec, EffectSpec, HazardSpec, MapStateSpec, MechanismSpec, PortalSpec, RoofSpec, SlotSpec, SoundSpec, StairSpec, TileSpec
+} from "./entities.ts";
 
 export function mapJsonSchema(): unknown {
   return z.toJSONSchema(MapSpec, { io: "input", unrepresentable: "any" });

@@ -31,6 +31,9 @@ materials:
   cobble:    { texture: tex-cobble,    tileCells: 4, brightness: 0.85 }
   dirt:      { texture: tex-dirt,      tileCells: 5, brightness: 0.9 }
   rock:      { texture: tex-rock,      tileCells: 6, brightness: 0.75 }
+  # Уличный пак: трава и вода поселений и глобальных встреч — текстуры FA, без генерации.
+  grass:     { texture: fa-grass-a-01, tileCells: 4, brightness: 0.82, saturation: 0.85 }
+  water:     { texture: fa-water-a-01, tileCells: 4, brightness: 0.78, saturation: 0.7 }
 
 walls:
   stone:  { texture: tex-wall-stone, brightness: 0.95, inner: 0.12, outer: 0.36, partition: 0.15, post: 0.46, postEvery: 5 }
@@ -64,6 +67,16 @@ aliases:
   book-stack: fa-book-leather-tower-a10-1x1
   scroll-pile: fa-scroll-pile-a1-1x1
   candle-stubs: fa-candles-yellow-arranged-a10-1x1
+  # Уличный пак: прилавок — навес на стойках (сверху так и выглядит рыночный ряд), поленница.
+  stall: fa-tarp-awning-assembled-metal-rusty-beige-a2-2x3
+  woodpile: fa-firewood-log-pile-wood-a3-1x1
+  # Деревья и кусты улиц: зелёные FA небольшого размера (тег street-tree / street-bush), без ёлок и цветных крон.
+  street-tree-a: fa-tree-green-c6-3x3
+  street-tree-b: fa-tree-green-d7-3x3
+  street-tree-c: fa-tree-green-c8-3x3
+  street-bush-a: fa-bush-green-a1-1x1
+  street-bush-b: fa-bush-green-a4-2x2
+  street-bush-c: fa-bush-green-a2-1x1
   skull-pile: fa-ceremorph-humanoid-skull-white-pile-a1-1x1
   funeral-urn: fa-trophy-urn-metal-bronze-a-1x1
 
@@ -225,6 +238,13 @@ sets:
       - { slot: altar, asset: fa-altar-stone-slate-f-runner-red-a-2x1, at: [1, 0] }
       - { slot: candles-r, asset: fa-candelabra-metal-gray-a-1x1, at: [3, 0] }
 
+# Звук комнат по теме (AmbientSound на всю комнату, за стенами не слышно). Пути — в Data Foundry на сервере, в Git
+# только ссылки. Огонь — модуль PSFX (Peri's Sound Effects, лицензия PSFX v1.1: некоммерческое использование, без
+# распространения); модуль psfx должен лежать в Data/modules. Для другого мира без PSFX — sound: none у комнаты.
+sounds:
+  tavern:   { src: modules/psfx/library/ambient/firesources/fireplace/open-fire-001.ogg, volume: 0.25 }
+  kitchen:  { src: modules/psfx/library/ambient/firesources/fireplace/open-fire-002.ogg, volume: 0.25 }
+  workshop: { src: modules/psfx/library/ambient/firesources/fireplace/open-fire-002.ogg, volume: 0.35 }
 lights:
   candle:   { dim: 3,   bright: 1,   color: "#ffb35c", alpha: 0.35, luminosity: 0.45, animation: { type: torch, speed: 3, intensity: 3 }, glow: 0.18, glowRadius: 1.6 }
   torch:    { dim: 6,   bright: 2.5, color: "#ff9c40", alpha: 0.4,  luminosity: 0.5,  animation: { type: torch, speed: 5, intensity: 5 }, glow: 0.22, glowRadius: 2.6 }
@@ -299,6 +319,14 @@ generate:
   - { id: boulder,          kind: prop, footprint: [1, 1],   profile: solid,   collision: ellipse, prompt: "a large rough grey boulder", tags: [cave] }
   - { id: stalagmites,      kind: prop, footprint: [1, 1],   profile: solid,   collision: ellipse, prompt: "a cluster of wet limestone stalagmites seen from above", tags: [cave] }
   - { id: well,             kind: prop, footprint: [2, 2],   profile: low,     collision: ellipse, prompt: "a round stone well with a dark water opening and a wooden bucket on the rim", tags: [yard] }
+  - { id: stall,            kind: prop, footprint: [2, 3],   profile: low,     prompt: "a market stall with a canvas awning on wooden poles over a plank counter", tags: [yard, street, market] }
+  - { id: woodpile,         kind: prop, footprint: [1, 1],   profile: low,     prompt: "a neat stack of split firewood logs", tags: [yard, street] }
+  - { id: street-tree-a,    kind: prop, footprint: [3, 3],   profile: solid,   prompt: "a leafy green deciduous tree crown seen from above", tags: [street-tree, street] }
+  - { id: street-tree-b,    kind: prop, footprint: [3, 3],   profile: solid,   prompt: "a leafy green deciduous tree crown seen from above", tags: [street-tree, street] }
+  - { id: street-tree-c,    kind: prop, footprint: [3, 3],   profile: solid,   prompt: "a leafy green deciduous tree crown seen from above", tags: [street-tree, street] }
+  - { id: street-bush-a,    kind: prop, footprint: [1, 1],   profile: low,     prompt: "a small round green bush seen from above", tags: [street-bush, street] }
+  - { id: street-bush-b,    kind: prop, footprint: [2, 2],   profile: low,     prompt: "a large round green bush seen from above", tags: [street-bush, street] }
+  - { id: street-bush-c,    kind: prop, footprint: [1, 1],   profile: low,     prompt: "a small round green bush seen from above", tags: [street-bush, street] }
   - { id: rug,              kind: prop, footprint: [3, 2],   profile: none,    prompt: "a faded red woven rug with geometric border pattern, slightly wrinkled", tags: [tavern, quarters] }
 
   # ── Отсылки «Таможни последней бочки» (лежат на мебели, без коллизии) ───────

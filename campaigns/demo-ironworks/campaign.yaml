@@ -1,0 +1,30 @@
+# Кампания rpg-maker 2. Схема: schemas/campaign.schema.json; правила — docs/map-standard.md, раздел «Версия 2: карты в кампании», навык rpgm-campaign.
+# yaml-language-server: $schema=../../schemas/campaign.schema.json
+# Демо второго жанра (этап 8 плана v2): стимпанк на паке iron-works. Те же генераторы, схема и проверки, что у фэнтези.
+id: demo-ironworks
+name: Литейная Медного квартала
+version: 1
+genre: [steampunk, heist]
+party: { size: [3, 5], levels: [3, 5] }
+style: iron-works
+start: { site: alley, portal: trail-west }
+
+sites:
+  - { id: alley, name: Переулок у литейной, kind: encounter, map: ironworks-alley, levels: [3, 5], tags: [street, night] }
+  - { id: works, name: Литейный цех, kind: dungeon, map: ironworks-foundry, levels: [3, 5], tags: [factory], notes: "Мастер цеха тайно отливает детали для голема-плавильщика" }
+
+links:
+  - { id: alley-gate, name: Ворота цеха, a: { map: ironworks-alley, portal: trail-east }, b: { map: ironworks-foundry, portal: gate }, mode: party }
+
+hooks:
+  premise: "В Медном квартале по ночам гаснут газовые рожки, а из литейной слышен шаг чего-то тяжёлого"
+  quests:
+    - id: night-shift
+      kind: main
+      mode: hint
+      title: Ночная смена
+      giver: works/main/foreman
+      goals:
+        - { do: use, at: works/main/damper, text: "выпустить пар, чтобы остановить голема" }
+        - { do: defeat, who: works/main/smelter }
+      reward: normal

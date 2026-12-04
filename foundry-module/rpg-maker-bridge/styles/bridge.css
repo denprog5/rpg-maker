@@ -2,3 +2,5 @@
 .rpgm-maps td, .rpgm-maps th { padding: 4px 6px; vertical-align: middle; text-align: left; }
 .rpgm-maps tbody tr:nth-child(odd) { background: rgba(0, 0, 0, 0.06); }
 .rpgm-maps small { opacity: 0.7; }
+.rpgm-reset { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+#token-hud .rpgm-use i { pointer-events: none; }

@@ -8,6 +8,9 @@
     "name": {
       "type": "string"
     },
+    "extends": {
+      "type": "string"
+    },
     "ppc": {
       "default": 200,
       "type": "integer",
@@ -370,6 +373,30 @@
         },
         "required": [
           "floor"
+        ]
+      }
+    },
+    "sounds": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string"
+          },
+          "volume": {
+            "default": 0.35,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "src"
         ]
       }
     },

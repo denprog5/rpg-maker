@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rpg-maker — кампания</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Страница кампании: не верстак карты, а обзор — граф мест слева, проверки, места и задания справа. */
+    body.campaign-page { display: grid; height: 100vh; overflow: hidden; grid-template-rows: 48px minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 620px); }
+    .campaign-page .topbar { grid-column: 1 / -1; }
+    .graph-pane { grid-row: 2; grid-column: 1; min-height: 0; border-right: 1px solid var(--line); background: #faf8f3; }
+    .graph-pane iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .side { grid-row: 2; grid-column: 2; overflow: auto; padding: 12px 14px 32px; background: var(--panel); }
+    .side h2 { font: 600 14px var(--ui); margin: 18px 0 6px; color: var(--brass); letter-spacing: .02em; }
+    .side h2:first-child { margin-top: 4px; }
+    .side table { width: 100%; border-collapse: collapse; }
+    .side td, .side th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    .side th { color: var(--muted); font-weight: 500; }
+    .side a { color: var(--route); }
+    .issue { padding: 3px 0 3px 18px; position: relative; }
+    .issue::before { position: absolute; left: 0; }
+    .issue.error::before { content: "✖"; color: var(--err); }
+    .issue.warn::before { content: "▲"; color: var(--warn); }
+    .issue.info::before { content: "·"; color: var(--muted); }
+    .issue code, .q code { color: var(--parch); }
+    .q { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: var(--raised); }
+    .q h3 { margin: 0 0 4px; font: 600 13px var(--ui); display: flex; gap: 8px; align-items: center; }
+    .q img { width: 22px; height: 22px; }
+    .q ul { margin: 4px 0 0; padding-left: 18px; }
+    .tag { font-size: 11px; color: var(--muted); }
+    .hidden-mark { color: var(--warn); font-size: 11px; }
+    .empty { color: var(--muted); }
+    .jobline { color: var(--muted); font-size: 12px; white-space: pre-wrap; max-height: 9em; overflow: auto; margin: 6px 0 0; }
+  </style>
+</head>
+<body class="campaign-page">
+  <header class="topbar">
+    <div class="brand" title="rpg-maker">rpg<span>maker</span></div>
+    <div class="group">
+      <select id="campaignSelect" title="Кампания" aria-label="Кампания"></select>
+      <a class="button-link" href="./" title="Редактор карт">Карты</a>
+    </div>
+    <span class="spacer"></span>
+    <span id="status" class="status" role="status"></span>
+    <div class="group actions">
+      <button id="recheck" title="Перечитать campaign.yaml и карты, пройти проверки">Проверить</button>
+      <button id="buildCampaign" class="primary" title="rpgm campaign build: пересобрать изменившиеся карты, сводки, граф, значки и журнал заданий">Собрать кампанию</button>
+    </div>
+  </header>
+  <main class="graph-pane"><iframe id="graph" title="Граф кампании"></iframe></main>
+  <aside class="side">
+    <h2>Проверки</h2>
+    <div id="issues"></div>
+    <h2>Карты</h2>
+    <table id="maps"></table>
+    <h2>Задания</h2>
+    <div id="quests"></div>
+    <h2>Сборка</h2>
+    <div id="buildInfo"></div>
+  </aside>
+  <script type="module" src="campaign.js"></script>
+</body>
+</html>

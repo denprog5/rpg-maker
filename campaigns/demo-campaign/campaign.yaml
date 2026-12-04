@@ -1,0 +1,112 @@
+# Кампания rpg-maker 2. Схема: schemas/campaign.schema.json; правила — docs/map-standard.md, раздел «Версия 2: карты в кампании», навык rpgm-campaign.
+# yaml-language-server: $schema=../../schemas/campaign.schema.json
+# Демо-кампания второй версии: деревня у «Пещеры огров». Карты деревни, дома и лагеря — черновики генераторов
+# (approval: draft), пещера — утверждённая карта, дополненная только данными (переходы, слоты, механизм, тревога).
+id: demo-campaign
+name: Деревня у пещеры огров
+version: 1
+genre: [fantasy, comedy, adventure]
+party: { size: [3, 5], levels: [2, 4] }
+style: dark-dungeon
+start: { site: brook, portal: road-west }
+
+sites:
+  - id: valley
+    name: Долина Ручья
+    kind: overland
+    map: valley
+  - id: brook
+    name: Деревня у Ручья
+    kind: settlement
+    map: brook-village
+    on: { overland: valley, hex: [4, 6] }
+    levels: [2, 4]
+    tags: [village, river, tavern]
+  - id: ogre-cave
+    name: Пещера огров
+    kind: lair
+    map: ogre-love-cave
+    on: { overland: valley, hex: [12, 3] }
+    levels: [3, 4]
+    discovered: false
+    notes: "Грых Нежный держит барда Фифи и ждёт «невесту» к Дню Свадеб; задний выход ведёт ходом в погреб таверны"
+  - id: mill
+    name: Старая мельница
+    kind: landmark
+    on: { overland: valley, hex: [8, 9] }
+    tags: [ruin]
+
+links:
+  - { id: brook-west, name: Западная дорога, a: { map: brook-village, portal: road-west }, b: { overland: valley, site: brook }, mode: party }
+  # Восточный конец ведёт туда же, на гекс деревни; обратный путь — через западный конец.
+  - { id: brook-east, name: Восточная дорога, a: { map: brook-village, portal: road-east }, b: { overland: valley, site: brook }, mode: party, oneWay: true }
+  - { id: cave-mouth, name: Вход в пещеру, a: { map: ogre-love-cave, portal: mouth }, b: { overland: valley, site: ogre-cave }, mode: party }
+  # Тайный ход контрабандистов: из дальнего погреба таверны к «Отрыжке горы». Заперт с обеих сторон.
+  - { id: smugglers, name: Ход контрабандистов, a: { map: brook-village, portal: tunnel, level: cellar }, b: { map: ogre-love-cave, portal: outlet }, mode: party, key: tunnel-key }
+
+routes:
+  - { id: cave-trail, name: Тропа к пещере, from: brook, to: ogre-cave, miles: 9, terrain: forest, danger: 2, path: [[4, 6], [6, 5], [8, 4], [10, 4], [12, 3]] }
+  - { id: mill-road, name: Мельничная дорога, from: brook, to: mill, miles: 4, terrain: road, danger: 0, path: [[4, 6], [5, 7], [6, 8], [8, 9]] }
+
+keys:
+  - id: tunnel-key
+    name: Ключ на кожаном шнурке
+    opens: [smugglers, brook/cellar/tunnel]
+    placed: { mode: fixed, at: ogre-cave/main/grykh-chest }
+
+templates:
+  # Три дома селян без своей сцены — одна карта-шаблон.
+  - { id: plain-house, map: brook-house, for: [brook/house, brook/house-2, brook/house-3] }
+  # Встреча в пути на дороге долины.
+  - { id: road-camp, map: brook-camp }
+
+# Облик именованных ролей: портрет в стиле пака (cast/<id>.webp), фишку вырезает сборка. Существо подбирает мастер.
+cast:
+  - id: grykh
+    name: Грых Нежный
+    look: "огромный огр-вожак в розовом жилете из сшитых панталон, на шее ключ на кожаном шнурке, мечтательный взгляд поэта, бородавки и клыки"
+    for: [ogre-cave/main/grykh]
+  - id: fifi
+    name: Бард Фифи
+    look: "худощавый бард-человек в нелепом свадебном платье поверх дорожной одежды, лютня за спиной, испуганная, но театральная улыбка"
+    for: [ogre-cave/main/bard]
+
+hooks:
+  premise: "Деревня у Ручья тайком платит огру Грыху дань пирогами, а Грых похитил барда Фифи и требует невесту"
+  truths:
+    - "Трактирщик торгует с ограми через ход из погреба и боится, что это всплывёт"
+    - "Грых не злодей: он влюблён и хочет, чтобы о его любви сложили песню"
+  factions:
+    - { id: ogres, name: Огры Грыха, wants: "Невесту к Дню Свадеб и песню о любви вожака" }
+    - { id: villagers, name: Сельчане, wants: "Чтобы огры ушли, а дань и позор прекратились" }
+  quests:
+    - id: bard-rescue
+      kind: main
+      mode: hint
+      title: Песня в неволе
+      giver: brook/street/elder-elder
+      goals:
+        - { do: reach, at: ogre-cave }
+        - { do: escort, who: ogre-cave/main/bard, to: brook/street/tavern-ground-1 }
+        - { do: talk, who: ogre-cave/main/grykh, optional: true, text: "уговорить Грыха отпустить барда за песню" }
+      reward: major
+      hint: "Староста просит вернуть барда тихо: деревня не должна узнать про дань"
+    - id: who-feeds-ogres
+      kind: side
+      mode: hint
+      title: Кто кормит огров
+      giver: brook/street/notice-board
+      after: [bard-rescue]
+      goals:
+        - { do: get, what: tunnel-key }
+        - { do: reach, at: brook/cellar/tunnel }
+        - { do: talk, who: brook/street/tavern-innkeeper }
+      reward: normal
+      secret: "Ход ведёт к «Отрыжке горы»; трактирщик — посредник огров"
+    - id: spoil-the-feast
+      kind: personal
+      mode: open
+      title: Сорвать пир
+      goals:
+        - { do: use, at: ogre-cave/main/stew, text: "опрокинуть котёл приворотной похлёбки" }
+      reward: minor

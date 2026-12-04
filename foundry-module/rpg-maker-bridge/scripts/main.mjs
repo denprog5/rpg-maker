@@ -1,17 +1,64 @@
-import { checkRoute, findScene, importJournal, importMap, listMaps, openMapBrowser } from "./bridge.mjs";
+import { checkRoute, findScene, importJournal, importMap, listMaps, openMapBrowser, resetState } from "./bridge.mjs";
+import { registerBehaviors } from "./behaviors.mjs";
 import { registerChecks } from "./checks.mjs";
 import { computeCover, registerCover } from "./cover.mjs";
+import { reapplyGame } from "./effects.mjs";
+import { onDasMechanism } from "./game.mjs";
+import { registerHud, registerSocket } from "./hud.mjs";
+import { buildApi } from "./api.mjs";
+import { registerPortalQuery } from "./portals.mjs";
+import { cacheSecret, flagOf, isActiveGM, MODULE_ID, saveGame, secretBrief } from "./store.mjs";
 import { rpgmPushToken } from "./trap-fx.mjs";
 import { registerTraps } from "./traps.mjs";
 
-const MODULE_ID = "rpg-maker-bridge";
+function registerSettings() {
+  game.settings.register(MODULE_ID, "partyLevel", {
+    name: "Уровень группы для ловушек и опасных зон",
+    hint: "Тяжесть (неудобство, опасно, смертельно) пересчитывается в DC и урон под этот уровень. 0 — средний уровень персонажей игроков.",
+    scope: "world", config: true, type: Number, default: 0, range: { min: 0, max: 20, step: 1 }
+  });
+  game.settings.register(MODULE_ID, "journal", {
+    name: "Журнал ГМа",
+    hint: "«В мире» — журнал с решениями и булавки на сцене (v1). «Нет» — тайное только в сводке карты: для ИИ-мастера, который ведёт игру сам.",
+    scope: "world", config: true, type: String, default: "world", choices: { world: "В мире", none: "Нет" }
+  });
+  game.settings.register(MODULE_ID, "campaign", {
+    name: "Кампания", hint: "Id кампании rpg-maker (папка campaign--<id>), чьи переходы связаны в этом мире.",
+    scope: "world", config: false, type: String, default: ""
+  });
+}
 
 Hooks.once("init", () => {
+  registerSettings();
+  registerBehaviors();
+  registerPortalQuery();
   const module = game.modules.get(MODULE_ID);
-  if (module) module.api = { listMaps, importMap, importJournal, findScene, checkRoute, openMapBrowser, computeCover, pushToken: rpgmPushToken };
+  if (module) {
+    module.api = buildApi({ listMaps, importMap, importJournal, findScene, checkRoute, openMapBrowser, computeCover, pushToken: rpgmPushToken, resetGame: resetState });
+  }
   registerCover();
   registerChecks();
   registerTraps();
+  registerHud();
+  // DAS «механизм по щелчку»: рычаги головоломок и механизмы карты с щелчком по региону.
+  Hooks.on("darsh-loot.mechanismActuated", (data) => { onDasMechanism(data).catch((e) => console.error(`${MODULE_ID} | механизм DAS`, e)); });
+});
+
+Hooks.once("ready", () => {
+  registerSocket();
+});
+
+// После импорта или обновления карты: свежая тайная сводка и повторное применение игры к новым регионам.
+Hooks.on("rpgMakerBridge.imported", async ({ scene, created }) => {
+  if (!isActiveGM() || created) return;
+  try {
+    cacheSecret(flagOf(scene, "mapId"), null);
+    const secret = await secretBrief(scene);
+    const g = await reapplyGame(scene, secret);
+    await saveGame(scene, g);
+  } catch (error) {
+    console.error(`${MODULE_ID} | восстановление игры после обновления`, error);
+  }
 });
 
 Hooks.on("renderSceneDirectory", (app, html) => {

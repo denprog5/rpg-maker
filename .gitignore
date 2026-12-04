@@ -4,6 +4,7 @@ out/
 vendor/
 editor/dist/
 library/*/_raw/
+campaigns/*/cast/_raw/
 *.log
 rpgm.local.json
 library/*/pack.local.yaml
