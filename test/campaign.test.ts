@@ -110,6 +110,22 @@ describe("кампания: проверки", () => {
     expect(reachable(c).has("cave")).toBe(true);
   });
 
+  it("K1: два ключа лежат за замками друг друга", () => {
+    const c = campaign((s) => {
+      s.links[0].key = "brass-key";
+      s.links[1] = { id: "tunnel", a: { map: "village", portal: "gate" }, b: { map: "cave", portal: "mouth" }, key: "iron-key" };
+      s.keys = [
+        { id: "iron-key", opens: ["tunnel"], placed: { mode: "open", at: "cellar/main" } },
+        { id: "brass-key", opens: ["to-cellar"], placed: { mode: "open", at: "cave/main" } }
+      ];
+    });
+    checkCampaign(c);
+    // По одному каждый ключ достижим (если держать другой), вместе — тупик.
+    expect(c.issues.errors.some((i) => i.message.includes("без самого ключа"))).toBe(false);
+    expect(c.issues.errors.filter((i) => i.rule === "K1" && i.message.includes("заперто ключами")).map((i) => i.message.split(" ")[1]).sort()).toEqual(["cave", "cellar"]);
+    expect([...reachableWithKeys(c)]).toEqual(["village"]);
+  });
+
   it("K1: ключ открывает несуществующую точку", () => {
     const c = campaign((s) => { s.keys[0].opens = ["cellar/main/vault"]; });
     checkCampaign(c);
@@ -157,8 +173,32 @@ describe("кампания: сводка и граф", () => {
     expect(secret.keys[0]).toMatchObject({ id: "iron-key", opens: ["cellar/main/tunnel"] });
     expect(open.start.addr).toBe("village/main/gate");
     expect(open.maps.find((m) => m.id === "village")?.build).toBe("abc");
+    // Карта неоткрытого места и её название — только у ГМа; мост импортирует её из тайной части.
+    expect(open.maps.map((m) => m.id)).toEqual(["village", "cellar"]);
+    expect(secret.hiddenMaps.map((m) => m.id)).toEqual(["cave"]);
     // Режим связи переходит в сводку: мост ставит его в поведение перехода.
     expect(open.links[0]).toMatchObject({ from: "village/main/cellar", to: "cellar/main/up", mode: "token" });
+  });
+
+  it("связь к скрытому переходу и связь, заданная id неоткрытого места, — тайные", () => {
+    // Скрытый переход: о ходе из погреба игроки не знают, хотя оба места открыты.
+    const c = campaign();
+    c.maps.set("cellar", mapWith("cellar", { up: { enter: [0, 3, 1, 3], arrive: [1, 3, 3, 3] }, tunnel: { enter: [20, 3, 1, 3], arrive: [16, 3, 3, 3] } }, (s) => { s.levels[0].portals[1].hidden = true; }));
+    const a = campaignBrief(c);
+    expect(a.open.links.map((l) => l.id)).toEqual(["to-cellar"]);
+    expect(a.secret.hiddenLinks.map((l) => l.id)).toEqual(["tunnel"]);
+    expect(a.open.maps.map((m) => m.id)).toEqual(["village", "cellar", "cave"]);
+    expect(JSON.stringify(a.open)).not.toContain("cellar/main/tunnel");
+    // Конец связи задан id места, а не карты.
+    const d = campaign((s) => {
+      s.sites[2] = { id: "lair", name: "Логово у Чёрной воды", kind: "cave", map: "cave", discovered: false };
+      s.links[1].b = { map: "lair", portal: "mouth" };
+    });
+    const b = campaignBrief(d);
+    expect(b.open.links.map((l) => l.id)).toEqual(["to-cellar"]);
+    expect(b.secret.hiddenLinks[0]).toMatchObject({ id: "tunnel", to: "cave/main/mouth" });
+    expect(campaignSecrets(d)).toContain("Логово у Чёрной воды");
+    expect(JSON.stringify(b.open)).not.toContain("Чёрной воды");
   });
 
   it("граф рисует все места и замок на связи с ключом", () => {

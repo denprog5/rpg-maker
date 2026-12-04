@@ -74,7 +74,14 @@ export function validateV2(map: ResolvedMap, issues: IssueList, reports: LevelRe
     const { floor, walkable, freeCells, allFloor, onMap } = helpers(level);
     const where = { level: level.id };
     const report = reports.find((r) => r.level === level.id);
+    // Адрес «карта/этаж/объект» один на этаж: комнаты, предметы, тайники, проёмы и здания занимают имена раньше
+    // слотов, переходов, механизмов и зон — иначе адрес из кампании укажет не на тот объект.
     const ids = new Map<string, string>();
+    for (const a of level.areas) ids.set(a.spec.id, "комнаты");
+    for (const b of level.buildings) if (!ids.has(b.id)) ids.set(b.id, "здания");
+    for (const o of level.openings) if (!ids.has(o.id)) ids.set(o.id, "проёма");
+    for (const l of level.loot) if (!ids.has(l.id)) ids.set(l.id, "тайника");
+    for (const p of level.props) if (p.id && !ids.has(p.id)) ids.set(p.id, "предмета");
     const unique = (kind: string, id: string, rule: string) => {
       if (ids.has(id)) issues.error(rule, `id «${id}» уже занят (${ids.get(id)}): у ${kind} должен быть свой адрес`, where);
       else ids.set(id, kind);
@@ -250,6 +257,37 @@ export function validateV2(map: ResolvedMap, issues: IssueList, reports: LevelRe
     if (seenStates.has(st.id) && !["day", "night"].includes(st.id)) issues.error("M1", `Состояние ${st.id} повторяется`);
     seenStates.add(st.id);
     for (const e of [...st.effects, ...(st.off ?? [])]) checkEffect(e, undefined, `Состояние ${st.id}`);
+  }
+
+  // ── W2: глобальная карта — места и дороги в пределах гексов, фон не выдаёт неоткрытое ──
+  const o = map.spec.overland;
+  if (map.spec.scale === "overland" && o) {
+    const inside = (h: readonly number[]) => h[0] < o.cols && h[1] < o.rows;
+    const byHex = new Map<string, string>();
+    const ids = new Set<string>();
+    for (const s of o.sites) {
+      if (ids.has(s.id)) issues.error("W2", `Место ${s.id} на глобальной карте повторяется`);
+      ids.add(s.id);
+      if (!inside(s.hex)) issues.error("W2", `Место ${s.id}: гекс ${s.hex.join(",")} за краем карты ${o.cols} × ${o.rows}`);
+      const k = s.hex.join(",");
+      if (byHex.has(k)) issues.warn("W2", `Места ${byHex.get(k)} и ${s.id} стоят в одном гексе ${k}: их переходы совпадут`);
+      else byHex.set(k, s.id);
+    }
+    const hiddenAt = new Map(o.sites.filter((s) => !s.discovered).map((s) => [s.hex.join(","), s]));
+    for (const r of o.roads) {
+      const label = r.name ?? r.id ?? r.path[0].join(",");
+      if (r.path.some((h) => !inside(h))) issues.error("W2", `Дорога «${label}»: гекс пути за краем карты ${o.cols} × ${o.rows}`);
+      // Дорога нарисована на фоне, который видят игроки: её конец в неоткрытом месте выдаёт это место.
+      for (const end of [r.path[0], r.path[r.path.length - 1]]) {
+        const s = hiddenAt.get(end.join(","));
+        if (s) issues.warn("W2", `Дорога «${label}» кончается в неоткрытом месте ${s.id}: на фоне она выдаёт его игрокам`);
+      }
+    }
+    for (const l of o.labels) {
+      if (!inside(l.hex)) issues.warn("W2", `Подпись «${l.text}»: гекс ${l.hex.join(",")} за краем карты`);
+      const hit = o.sites.find((s) => !s.discovered && s.name.trim().length >= 4 && l.text.toLowerCase().includes(s.name.trim().toLowerCase()));
+      if (hit) issues.error("T1", `Подпись «${l.text}» на фоне называет неоткрытое место ${hit.id}`);
+    }
   }
 
   // ── Бюджет сцены (B1) ──

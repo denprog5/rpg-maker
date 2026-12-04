@@ -29,7 +29,7 @@ function place(p) {
 }
 
 function render(data) {
-  const { spec, issues, maps, missing, quests, build } = data;
+  const { spec, issues, maps, missing, quests, cast = [], build } = data;
   const shown = issues.filter((i) => i.severity !== "info");
   $("#issues").innerHTML = shown.length
     ? shown.map((i) => `<div class="issue ${i.severity}"><b>${esc(i.rule)}</b> ${esc(i.message)}</div>`).join("")
@@ -51,8 +51,19 @@ function render(data) {
       ${q.after.length ? `<div class="tag">после: ${esc(q.after.join(", "))}</div>` : ""}
       <ul>${q.goals.map((g) => `<li>${esc(GOAL[g.do] ?? g.do)}${g.optional ? " <span class=\"tag\">необязательно</span>" : ""}: ${[g.who && `кто ${place(g.who)}`, g.what && `что ${place(g.what)}`, g.at && `где ${place(g.at)}`, g.to && `куда ${place(g.to)}`].filter(Boolean).join("; ")}${g.text ? ` — ${esc(g.text)}` : ""}</li>`).join("") || "<li class=\"empty\">цели придумывает мастер</li>"}</ul>
     </div>`).join("") : `<div class="empty">Заготовок заданий нет: hooks.quests в campaign.yaml.</div>`;
+  // Облик ролей: фишка из сборки кампании (если собрана), описание для портрета и слоты, которым он назначен.
+  const castFiles = build?.cast ?? [];
+  const slotLink = (addr) => `<code><a href="./#${encodeURIComponent(addr.split("/")[0])}">${esc(addr)}</a></code>`;
+  $("#cast").innerHTML = cast.length ? cast.map((m) => {
+    const token = castFiles.find((f) => f.endsWith(`cast-${m.id}-token.webp`));
+    const img = token ? `<img src="/out/campaigns/${encodeURIComponent(spec.id)}/${encodeURIComponent(token)}" alt="Фишка: ${esc(m.name)}">`
+      : `<div class="noimg">${m.portrait ? "не собрано" : "нет портрета"}</div>`;
+    const state = m.portrait ? "" : ` <span class="hidden-mark" title="Положите cast/${esc(m.id)}.webp или сделайте: rpgm campaign cast ${esc(spec.id)}">нет портрета</span>`;
+    return `<div class="q cast">${img}<div><h3>${esc(m.name)} <span class="tag">${esc(m.id)}</span>${state}</h3>
+      <p>${esc(m.look)}</p><p class="tag">слоты: ${m.for.length ? m.for.map(slotLink).join(", ") : "не назначен — for в campaign.yaml или signature.look: cast/" + esc(m.id)}</p></div></div>`;
+  }).join("") : `<div class="empty">Ролей с обликом нет: cast в campaign.yaml.</div>`;
   $("#buildInfo").innerHTML = build
-    ? `<div>Собрано ${esc(new Date(build.builtAt).toLocaleString("ru-RU"))}: карт ${Object.keys(build.maps ?? {}).length}${build.journal ? ", журнал заданий" : ""}${markers.length ? `, значков ${markers.length}` : ""}.</div>`
+    ? `<div>Собрано ${esc(new Date(build.builtAt).toLocaleString("ru-RU"))}: карт ${Object.keys(build.maps ?? {}).length}${build.journal ? ", журнал заданий" : ""}${markers.length ? `, значков ${markers.length}` : ""}${castFiles.length ? `, обликов ${castFiles.length / 2}` : ""}.</div>`
     : `<div class="empty">Кампания ещё не собиралась.</div>`;
 }
 

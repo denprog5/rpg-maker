@@ -59,6 +59,24 @@ describe("глобальная карта", () => {
     expect(JSON.stringify(brief.secret)).toContain("Пещера");
   });
 
+  it("W2: место и дорога за краем гексов — ошибка; дорога и подпись не выдают неоткрытое место", () => {
+    const warned = resolveMap(vale(), pack);
+    validateMap(warned);
+    // Дорога из vale() кончается в неоткрытой пещере: она была бы нарисована на фоне.
+    expect(warned.issues.items.some((i) => i.rule === "W2" && i.severity === "warn" && i.message.includes("cave"))).toBe(true);
+    const raw = vale() as Record<string, any>;
+    raw.overland.sites.push({ id: "far", name: "Дальний хутор", hex: [12, 4], icon: "village", discovered: true, label: true }, { id: "twin", name: "Двойник", hex: [3, 4], icon: "camp", discovered: true, label: true });
+    raw.overland.roads.push({ kind: "trail", path: [[3, 4], [3, 9]] });
+    raw.overland.labels.push({ text: "Тропа к месту «Пещера»", hex: [6, 3], size: "s" });
+    const bad = resolveMap(MapSpec.parse(raw), pack);
+    validateMap(bad);
+    const errors = bad.issues.errors.map((i) => `${i.rule} ${i.message}`);
+    expect(errors.some((m) => m.startsWith("W2") && m.includes("far"))).toBe(true);
+    expect(errors.some((m) => m.startsWith("W2") && m.includes("Дорога"))).toBe(true);
+    expect(errors.some((m) => m.startsWith("T1") && m.includes("cave"))).toBe(true);
+    expect(bad.issues.items.some((i) => i.rule === "W2" && i.severity === "warn" && i.message.includes("twin"))).toBe(true);
+  });
+
   it("рисуется без картинки-основы", async () => {
     const spec = vale();
     const map = resolveMap(spec, pack);

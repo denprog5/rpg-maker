@@ -89,6 +89,8 @@ export function generateEncounter(o: EncounterOptions) {
     case "camp": {
       areas.push({ id: "camp", name: NAMES.camp, kind: "yard", rect: [0, 0, cols, rows], floor: grass, combat: true });
       lights.push({ id: "campfire", at: [cols / 2, mid - 3], preset: "brazier" });
+      // Место костра свободно: палатка или ящик на огне не встают.
+      taken.push([cols / 2 - 1, mid - 4, 2, 2]);
       cover("tent", 3, [4, 2, cols - 8, mid - 3], 3);
       cover("crate", 4, [3, mid + 5, cols - 6, rows - mid - 7]);
       cover("tree", 6, [1, 1, cols - 2, rows - 2], 2);

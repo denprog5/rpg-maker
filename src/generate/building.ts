@@ -220,6 +220,11 @@ export function generateBuilding(o: BuildingMapOptions) {
     };
   });
   const cy = Math.floor(rows / 2) - 1;
+  // Выход на улицу: по этой точке кампания (или api.instantiate для дома по шаблону) связывает здание с дверью
+  // в поселении. Прибытие — площадка двора перед входной дверью, выход — нижний край двора напротив неё.
+  const doorX = layout.front.a[0] - 1;
+  const street = { id: "street", name: "На улицу", kind: "door", enter: [doorX, rows - 1, 4, 1], arrive: [doorX, margin + bh, 4, 2], facing: "n", ask: true, mode: "token" };
+  (levels[0] as Raw).portals = [street];
   return {
     id: o.id, name: o.name ?? purpose.name, version: "1", approval: "draft", scale: "tactical", style: o.style,
     grid: { cols, rows, cell: 100, distance: 1.5, units: "m" },

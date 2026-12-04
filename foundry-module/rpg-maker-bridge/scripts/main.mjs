@@ -5,9 +5,9 @@ import { computeCover, registerCover } from "./cover.mjs";
 import { reapplyGame } from "./effects.mjs";
 import { onDasMechanism } from "./game.mjs";
 import { registerHud, registerSocket } from "./hud.mjs";
-import { buildApi } from "./api.mjs";
+import { buildApi, importingCampaign, linkCampaign } from "./api.mjs";
 import { registerPortalQuery } from "./portals.mjs";
-import { cacheSecret, flagOf, isActiveGM, MODULE_ID, saveGame, secretBrief } from "./store.mjs";
+import { briefIdOf, cacheSecret, flagOf, isActiveGM, MODULE_ID, saveGame, secretBrief } from "./store.mjs";
 import { rpgmPushToken } from "./trap-fx.mjs";
 import { registerTraps } from "./traps.mjs";
 
@@ -50,14 +50,23 @@ Hooks.once("ready", () => {
 
 // После импорта или обновления карты: свежая тайная сводка и повторное применение игры к новым регионам.
 Hooks.on("rpgMakerBridge.imported", async ({ scene, created }) => {
-  if (!isActiveGM() || created) return;
+  if (!isActiveGM()) return;
   try {
-    cacheSecret(flagOf(scene, "mapId"), null);
-    const secret = await secretBrief(scene);
-    const g = await reapplyGame(scene, secret);
-    await saveGame(scene, g);
+    cacheSecret(briefIdOf(scene), null);
+    if (!created) {
+      const secret = await secretBrief(scene);
+      const g = await reapplyGame(scene, secret);
+      await saveGame(scene, g);
+    }
   } catch (error) {
     console.error(`${MODULE_ID} | восстановление игры после обновления`, error);
+  }
+  // Регионы карты пересозданы или созданы впервые: её переходы и переходы соседних карт к ней связываются заново.
+  // Импорт кампании целиком связывает всё сам, в конце.
+  try {
+    if (!importingCampaign() && game.settings.get(MODULE_ID, "campaign")) await linkCampaign(undefined, { only: flagOf(scene, "mapId"), quiet: true });
+  } catch (error) {
+    console.warn(`${MODULE_ID} | связи кампании после импорта карты`, error);
   }
 });
 

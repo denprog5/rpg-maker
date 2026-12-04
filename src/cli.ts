@@ -32,7 +32,7 @@ const HELP = `rpgm — сборка карт для Foundry VTT 14
 
 Кампании (campaigns/<id>/campaign.yaml):
   rpgm campaign new <id> [--name "Имя"]    заготовка кампании
-  rpgm campaign check <id>                 правила L1–L3, K1–K2, Q1–Q2, W1, S3, C1–C2, N1 и проверки всех карт
+  rpgm campaign check <id>                 правила L1–L3, K1–K2, Q1–Q2, W1, S3, C1–C2, N1, T2 и проверки всех карт
   rpgm campaign graph <id>                 граф мест, связей, ключей и заданий одной страницей (out/campaigns/<id>/graph.html)
   rpgm campaign build <id> [--force]       пересобрать изменившиеся карты, сводки, граф, значки меток и журнал заготовок заданий
   rpgm campaign brief <id> [--secret] [--json]   сводка кампании

@@ -47,7 +47,8 @@ export async function performUse({ sceneId, tokenId, region: regionId, userId })
   const region = scene?.regions.get(regionId);
   if (!scene || !token || !region) return;
   const user = game.users.get(userId);
-  if (user && !user.isGM && !token.testUserPermission?.(user, "OWNER")) return;
+  if (!user) return;
+  if (!user.isGM && !token.testUserPermission?.(user, "OWNER")) return;
   // Повторная проверка расстояния у ГМа: игрок мог прислать чужой регион.
   if (!usablesNear(scene, token).some((u) => u.region === regionId)) return;
   const mech = flagOf(region, "mechanism");
@@ -63,9 +64,11 @@ export async function requestUse(token, regionId) {
 }
 
 export function registerSocket() {
-  game.socket?.on(SOCKET, (data) => {
+  // Кто просит — берём у сервера (второй аргумент сокета), а не из присланных данных: их игрок мог подделать.
+  game.socket?.on(SOCKET, (data, senderId) => {
     if (!isActiveGM() || data?.action !== "use") return;
-    performUse(data).catch((error) => console.error(`${MODULE_ID} | использовать`, error));
+    const userId = typeof senderId === "string" && game.users.get(senderId) ? senderId : data.userId;
+    performUse({ ...data, userId }).catch((error) => console.error(`${MODULE_ID} | использовать`, error));
   });
 }
 

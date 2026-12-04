@@ -72,7 +72,8 @@ export function uploadFolder(cfg: DeployConfig, plan: UploadPlan, dryRun = false
     const keep = new Set([...plan.publicFiles, "manifest.json", `${gmDir}/`]);
     const list = run("ssh", [...SSH_OPTS, cfg.host, `ls -1 -p '${remoteDir}'`], dryRun);
     const legacy = /^(scene\.json|journal\.json|report\.(md|json)|rooms\.txt|preview-[a-z0-9-]+\.webp|[a-z0-9-]+\.dd2vtt|gm-brief\.json|campaign-brief\.json)$/;
-    const stale = list.out.split(/\r?\n/).filter((n) => !keep.has(n) && (
+    // Имена идут в команду rm: берём только простые (буквы, цифры, точка, дефис, подчёркивание), прочее не трогаем.
+    const stale = list.out.split(/\r?\n/).filter((n) => /^[A-Za-z0-9._-]+\/?$/.test(n) && !keep.has(n) && (
       (n.startsWith(plan.prefix) && n.endsWith(".webp")) || /^gm-[0-9a-f]{24}\/$/.test(n) || legacy.test(n)
     ));
     if (stale.length) run("ssh", [...SSH_OPTS, cfg.host, `cd '${remoteDir}' && rm -rf ${stale.map((n) => `'${n.replace(/\/$/, "")}'`).join(" ")}`], dryRun);
@@ -89,16 +90,28 @@ export function uploadFolder(cfg: DeployConfig, plan: UploadPlan, dryRun = false
 
 export type JournalMode = "world" | "none";
 
-export async function deployMap(specPath: string, options: { root: string; dryRun?: boolean; host?: string; remote?: string; skipBuild?: boolean; journal?: JournalMode }): Promise<number> {
+/** Готовая сборка карты без ошибок: выгрузка кампании не собирает карту второй раз. */
+export interface Prebuilt { id: string; outDir: string; buildHash: string }
+
+export async function deployMap(specPath: string, options: { root: string; dryRun?: boolean; host?: string; remote?: string; prebuilt?: Prebuilt; journal?: JournalMode }): Promise<number> {
   const { root, dryRun = false, journal = "world" } = options;
   const cfg = deployConfig(root, options);
-  const result = await buildMap(specPath, { root });
-  if (result.report.errors) {
-    console.error(`Сборка с ошибками (${result.report.errors}) — загрузка отменена. Смотрите ${join(result.outDir, "report.md")}`);
+  let result: Prebuilt;
+  if (options.prebuilt) result = options.prebuilt;
+  else {
+    const built = await buildMap(specPath, { root });
+    if (built.report.errors) {
+      console.error(`Сборка с ошибками (${built.report.errors}) — загрузка отменена. Смотрите ${join(built.outDir, "report.md")}`);
+      return 1;
+    }
+    result = { id: built.map.spec.id, outDir: built.outDir, buildHash: built.buildHash };
+  }
+  const id = result.id;
+  const manifest = JSON.parse(readFileSync(join(result.outDir, "manifest.json"), "utf8"));
+  if (manifest.buildHash !== result.buildHash) {
+    console.error(`Сборка ${id} в ${result.outDir} не та, что проверена (${manifest.buildHash} вместо ${result.buildHash}): пересоберите кампанию с --force.`);
     return 1;
   }
-  const id = result.map.spec.id;
-  const manifest = JSON.parse(readFileSync(join(result.outDir, "manifest.json"), "utf8"));
   // Foundry раздаёт файлы Data любому, кто знает адрес, а адрес папки карты виден по фону сцены. Поэтому открыто лежат
   // только фоны, тайлы и открытая сводка, а данные ГМа (сцена с потайными дверями, журнал с решениями, тайная сводка) —
   // в папке со случайным именем: её находит мост через файловый браузер ГМа. Превью, отчёты и .dd2vtt остаются локально.

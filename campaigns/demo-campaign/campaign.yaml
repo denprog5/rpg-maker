@@ -42,7 +42,7 @@ links:
   - { id: brook-east, name: Восточная дорога, a: { map: brook-village, portal: road-east }, b: { overland: valley, site: brook }, mode: party, oneWay: true }
   - { id: cave-mouth, name: Вход в пещеру, a: { map: ogre-love-cave, portal: mouth }, b: { overland: valley, site: ogre-cave }, mode: party }
   # Тайный ход контрабандистов: из дальнего погреба таверны к «Отрыжке горы». Заперт с обеих сторон.
-  - { id: smugglers, name: Ход контрабандистов, a: { map: brook-village, portal: tunnel, level: cellar }, b: { map: ogre-love-cave, portal: outlet }, mode: party, key: tunnel-key }
+  - { id: smugglers, name: Ход контрабандистов, a: { map: brook-village, portal: tunnel, level: cellar }, b: { map: ogre-love-cave, portal: back-exit }, mode: party, key: tunnel-key }
 
 routes:
   - { id: cave-trail, name: Тропа к пещере, from: brook, to: ogre-cave, miles: 9, terrain: forest, danger: 2, path: [[4, 6], [6, 5], [8, 4], [10, 4], [12, 3]] }

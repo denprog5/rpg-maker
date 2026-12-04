@@ -3,17 +3,14 @@
 // gm-brief.secret.json (папка gm-<случайное имя>, её находит только клиент ГМа). Мост склеивает их для ГМа.
 // У каждой комнаты, двери, механизма и слота — постоянный адрес «карта/этаж/объект»: память мастера переживает пересборку.
 import { parseEdge } from "../geometry/grid.ts";
-import { HAZARD_PRESETS, checkDc } from "../../foundry-module/rpg-maker-bridge/scripts/rules.mjs";
+import { HAZARD_PRESETS, checkDc, effectTarget } from "../../foundry-module/rpg-maker-bridge/scripts/rules.mjs";
 import { levelDocId, levelElevation, MODULE_ID, stableId } from "../export/foundry.ts";
-import { journalId } from "../export/gameplay.ts";
-import { arriveRegionId, hazardRects, hazardRegionId, mechanismRect, mechanismRegionId, portalRegionId, roofRect, stairRegionId, tileId } from "../export/mechanics.ts";
+import { journalId, searchZone } from "../export/gameplay.ts";
+import { arriveRegionId, hazardRects, hazardRegionId, mechanismRect, mechanismRegionId, portalRegionId, roofRect, soundId, stairRegionId, tileId } from "../export/mechanics.ts";
 import { MOVE_BLOCKING, type ResolvedArea, type ResolvedLevel, type ResolvedMap } from "../spec/resolve.ts";
 import type { EffectSpec, SlotSpec } from "../spec/schema.ts";
-import { effectTarget } from "../../foundry-module/rpg-maker-bridge/scripts/rules.mjs";
-import { soundId } from "../export/mechanics.ts";
 import { isCombatArea } from "../validate/validate.ts";
 import { trapPlan } from "../export/trap-plan.ts";
-import { searchZone } from "../export/gameplay.ts";
 
 export const BRIEF_VERSION = 2;
 
@@ -28,6 +25,16 @@ const areaAt = (level: ResolvedLevel, x: number, y: number) => {
   if (cx < 0 || cy < 0 || cx >= level.cols || cy >= level.rows) return -1;
   return level.areaAt[cy * level.cols + cx];
 };
+
+/** Точка в тайной комнате: всё, что там стоит, игроки не видят — оно уходит в тайную часть сводки. */
+const inSecret = (level: ResolvedLevel, x: number, y: number) => {
+  const a = areaAt(level, x, y);
+  return a >= 0 && !!level.areas[a].spec.secret;
+};
+
+/** Переход, о котором игроки не знают: скрытый (hidden) или стоящий в тайной комнате. */
+export const portalConcealed = (level: ResolvedLevel, p: { hidden?: boolean; enter: readonly number[] }) =>
+  !!p.hidden || inSecret(level, p.enter[0] + p.enter[2] / 2, p.enter[1] + p.enter[3] / 2);
 
 /** Прямоугольники площади. */
 const rectsOf = (area: ResolvedArea): Rect[] => (area.spec.rects ?? (area.spec.rect ? [area.spec.rect] : [])) as Rect[];
@@ -258,7 +265,7 @@ export function buildBrief(map: ResolvedMap, buildHash: string): BuiltBrief {
     brief: BRIEF_VERSION, map: mapId, build: buildHash,
     gm: spec.gm ?? null, references: spec.references,
     rooms: {}, secretRooms: [], doors: [], portals: [], stairs: [], mechanisms: {}, hiddenMechanisms: [], puzzles: [], traps: [],
-    caches: [], hiddenCaches: [], slots: [], states: [], hazards: [], concealed: [], journal: journalId({ stableId, mapId })
+    caches: [], hiddenCaches: [], slots: [], states: [], hazards: [], cover: [], lights: [], concealed: [], journal: journalId({ stableId, mapId })
   };
 
   open.levels = map.levels.map((level) => ({
@@ -309,7 +316,8 @@ export function buildBrief(map: ResolvedMap, buildHash: string): BuiltBrief {
         lock: p.lock ? { key: p.lock.key ?? null, dc: p.lock.check ? checkDc(p.lock.check.severity) : null } : null,
         regionId: portalRegionId({ stableId, mapId }, level.id, p.id), arriveRegionId: arriveRegionId({ stableId, mapId }, level.id, p.id)
       };
-      if (p.hidden) secret.portals.push({ ...portal, hidden: true, condition: p.condition ?? null });
+      // Скрытый переход и переход в тайной комнате — только мастеру.
+      if (portalConcealed(level, p)) secret.portals.push({ ...portal, hidden: p.hidden, condition: p.condition ?? null });
       else {
         open.portals.push(portal);
         if (p.condition) secret.rooms[`portal:${portal.addr}`] = { condition: p.condition };
@@ -324,7 +332,7 @@ export function buildBrief(map: ResolvedMap, buildHash: string): BuiltBrief {
       };
       const effects = Object.fromEntries(Object.entries(m.effects).map(([state, list]) => [state, list.map((e) => effectDoc(map, level, e))]));
       const hiddenPart = { effects, check: m.check ? { ...m.check, dc: checkDc(m.check.severity) } : null, item: m.item ?? null, label: m.label ?? null };
-      if (m.hidden) secret.hiddenMechanisms.push({ ...mech, ...hiddenPart, hidden: true });
+      if (m.hidden || inSecret(level, ...centerOf(r))) secret.hiddenMechanisms.push({ ...mech, ...hiddenPart, hidden: m.hidden });
       else { open.mechanisms.push(mech); secret.mechanisms[mech.addr] = hiddenPart; }
     }
 
@@ -334,7 +342,8 @@ export function buildBrief(map: ResolvedMap, buildHash: string): BuiltBrief {
         rects: hazardRects(h), active: h.active, regionId: hazardRegionId({ stableId, mapId }, level.id, h.id)
       };
       // Выключенная зона — заготовка автора (обвал под люстрой): игроки о ней не знают.
-      if (h.active) open.hazards.push(hz); else secret.hazards.push(hz);
+      const first = hazardRects(h)[0];
+      if (h.active && !(first && inSecret(level, ...centerOf(first)))) open.hazards.push(hz); else secret.hazards.push(hz);
     }
 
     for (const puzzle of level.puzzles) {
@@ -381,9 +390,13 @@ export function buildBrief(map: ResolvedMap, buildHash: string): BuiltBrief {
 
     for (const p of level.props) {
       if (p.cover === "none" && !p.difficult) continue;
-      open.cover.push({ level: level.id, prop: p.id, box: p.box, cover: p.cover, difficult: p.difficult, room: roomAt(map, level, p.center[0], p.center[1]) });
+      (inSecret(level, p.center[0], p.center[1]) ? secret.cover : open.cover)
+        .push({ level: level.id, prop: p.id, box: p.box, cover: p.cover, difficult: p.difficult, room: roomAt(map, level, p.center[0], p.center[1]) });
     }
-    for (const l of level.lights) open.lights.push({ id: l.id, level: level.id, at: l.at, preset: l.preset, off: !!l.off, room: roomAt(map, level, l.at[0], l.at[1]) });
+    for (const l of level.lights) {
+      (inSecret(level, l.at[0], l.at[1]) ? secret.lights : open.lights)
+        .push({ id: l.id, level: level.id, at: l.at, preset: l.preset, off: !!l.off, room: roomAt(map, level, l.at[0], l.at[1]) });
+    }
     for (const t of level.tiles) open.tiles.push({ id: t.id, level: level.id, rect: t.rect, hidden: t.hidden, tileId: tileId({ stableId, mapId }, level.id, t.id) });
     for (const r of level.roofs) open.tiles.push({ id: r.id, level: level.id, rect: roofRect(level, r), roof: true, tileId: tileId({ stableId, mapId }, level.id, r.id) });
     for (const b of level.buildings) {
@@ -401,7 +414,8 @@ export function buildBrief(map: ResolvedMap, buildHash: string): BuiltBrief {
       check: s.check ? { skill: s.check.skill, dc: checkDc(s.check.severity), text: s.check.text ?? null } : null,
       regionId: stairRegionId({ stableId, mapId }, s.id)
     };
-    if (s.hidden) secret.stairs.push({ ...stair, hidden: true }); else open.stairs.push(stair);
+    const tucked = s.levels.some((id) => { const l = map.levels.find((x) => x.id === id); return !!l && inSecret(l, ...centerOf(s.rect)); });
+    if (s.hidden || tucked) secret.stairs.push({ ...stair, hidden: s.hidden }); else open.stairs.push(stair);
   }
   open.states = map.states.map((s) => ({ id: s.id, name: s.name, group: s.group ?? null, initial: s.initial }));
   secret.states = map.states.map((st) => ({ ...st, effects: st.effects.map((e) => effectDoc(map, undefined, e)), off: (st.off ?? []).map((e) => effectDoc(map, undefined, e)) }));
@@ -474,7 +488,13 @@ export function secretStrings(map: ResolvedMap): string[] {
     for (const s of level.slots) { add(s.hint); add(s.notes); add(s.signature?.concept); s.signature?.traits.forEach(add); if (typeof s.fixed === "string") add(s.fixed); else add(s.fixed?.name); }
     for (const l of level.loot) { add(l.notes); }
     for (const p of level.portals) add(p.condition);
+    // Подпись двери ГМа и реплики «только мастеру» (say с gm: true) тоже не для игроков.
+    for (const o of level.openings) add(o.spec.label);
+    const says = (list: EffectSpec[] = []) => list.forEach((e) => { if (e.gm) add(e.say); });
+    for (const m of level.mechanisms) Object.values(m.effects).forEach(says);
+    for (const p of level.puzzles) says(p.effects);
     for (const b of level.buildings) add(b.notes);
   }
+  for (const st of map.states) for (const e of [...st.effects, ...(st.off ?? [])]) if (e.gm) add(e.say);
   return [...new Set(out)];
 }

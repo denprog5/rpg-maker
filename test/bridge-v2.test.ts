@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error — модуль Foundry без типов
 import { reapplyGame, setMechanism, setState } from "../foundry-module/rpg-maker-bridge/scripts/effects.mjs";
 // @ts-expect-error — модуль Foundry без типов
-import { buildApi, importCampaign, linkCampaign } from "../foundry-module/rpg-maker-bridge/scripts/api.mjs";
+import { buildApi, importCampaign, linkCampaign, lockWith } from "../foundry-module/rpg-maker-bridge/scripts/api.mjs";
+// @ts-expect-error — модуль Foundry без типов
+import { hasKey, travel } from "../foundry-module/rpg-maker-bridge/scripts/portals.mjs";
+// @ts-expect-error — модуль Foundry без типов
+import { slotCells } from "../foundry-module/rpg-maker-bridge/scripts/slots.mjs";
 // @ts-expect-error — модуль Foundry без типов
 import { cacheSecret } from "../foundry-module/rpg-maker-bridge/scripts/store.mjs";
 import { fakeWorld } from "./foundry-fake.ts";
@@ -115,8 +119,87 @@ describe("API: ошибки — ответ, а не исключение", () =>
     expect(bad.ok).toBe(false);
     expect(bad.reason).toMatch(/Нет сцены/);
     const ok = await api.setMechanism("m/l/winch", "down");
-    expect(ok.ok).toBe(true);
+    expect(ok).toMatchObject({ ok: true, state: "down" });
     expect(api.capabilities().hooks).toContain("rpgMakerBridge.mechanismChanged");
+  });
+
+  it("нет такого механизма, состояния или плиты — ok: false с причиной, а не «выполнено»", async () => {
+    world();
+    const api = buildApi();
+    expect(await api.setMechanism("m/l/crank", "down")).toMatchObject({ ok: false, reason: expect.stringMatching(/Нет механизма crank/) });
+    expect(await api.setMechanism("m/l/winch", "sideways")).toMatchObject({ ok: false, reason: expect.stringMatching(/нет состояния sideways/) });
+    expect(await api.setState("midnight", true)).toMatchObject({ ok: false, reason: expect.stringMatching(/Нет состояния midnight/) });
+    expect(await api.press("m/l/riddle", "a")).toMatchObject({ ok: false, reason: expect.stringMatching(/Нет головоломки riddle/) });
+    expect(await api.hazard.clear("nope")).toMatchObject({ ok: false });
+    expect(await api.hazard.place({ preset: "fire" })).toMatchObject({ ok: false, reason: expect.stringMatching(/rect|at/) });
+    // use сообщает, переключился ли механизм.
+    expect(await api.use("m/l/winch")).toMatchObject({ ok: true, changed: true, state: "down" });
+    expect(await api.setState("flooded", false)).toMatchObject({ ok: true, on: false });
+  });
+});
+
+describe("переходы: замок, режим и отказ переноса", () => {
+  function portalWorld() {
+    const w = fakeWorld();
+    (globalThis as any).Hooks = { call: () => true, callAll: () => {} };
+    const region = w.addRegion({ _id: "p1", name: "Ход", flags: { [MODULE]: { portal: "tunnel" } }, behaviors: [{ _id: "pb", type: `${MODULE}.portal`, system: {} }] });
+    const arrive = w.addRegion({ _id: "a1", name: "Прибытие", flags: { [MODULE]: { portal: "far", arrive: true } }, behaviors: [] });
+    const moved: string[][] = [];
+    arrive.teleportTokens = async (tokens: { id: string }[]) => { moved.push(tokens.map((t) => t.id)); return tokens; };
+    (globalThis as any).fromUuid = async (uuid: string) => (uuid === arrive.uuid ? arrive : null);
+    const hero = w.token("hero"), friend = w.token("friend", 100, 0);
+    hero.actor.hasPlayerOwner = true;
+    friend.actor.hasPlayerOwner = true;
+    w.scene.tokens.push(hero, friend);
+    const T = { portal: "tunnel", mode: "", ask: false, lock: { key: "tunnel-key", name: "Ключ на кожаном шнурке", dc: 0, skill: "" }, destination: arrive.uuid };
+    return { w, region, arrive, moved, hero, friend, T };
+  }
+
+  it("ключ кампании узнаётся по названию предмета; пустой режим — идёт вся группа", async () => {
+    const { w, region, moved, hero, friend, T } = portalWorld();
+    const locked = await travel(w.scene, region, T, { token: hero, user: w.self });
+    expect(locked).toMatchObject({ ok: false, reason: "locked" });
+    expect(w.log.messages.at(-1)!.content).toContain("Ключ на кожаном шнурке");
+    friend.actor.items.push({ name: "ключ на кожаном шнурке ", system: {} });
+    expect(hasKey([hero, friend], T.lock)).toBe(true);
+    expect(hasKey([hero], { key: "tunnel-key" })).toBe(false);
+    hero.actor.items.push({ name: "Отмычка", system: { identifier: "tunnel-key" } });
+    expect(hasKey([hero], { key: "tunnel-key" })).toBe(true);
+    const ok = await travel(w.scene, region, T, { token: hero, user: w.self });
+    expect(ok.ok).toBe(true);
+    expect(moved).toEqual([["hero", "friend"]]);
+    expect(w.gameState()!.portals.tunnel).toEqual({ unlocked: true });
+    // «По одному» — только когда так задано.
+    await travel(w.scene, region, { ...T, mode: "token" }, { token: hero, user: w.self });
+    expect(moved.at(-1)).toEqual(["hero"]);
+  });
+
+  it("перенос не удался — ответ с причиной и предупреждение ГМу, а не исключение", async () => {
+    const { w, region, arrive, hero, T } = portalWorld();
+    const warned: string[] = [];
+    (globalThis as any).ui.notifications.warn = (m: string) => { warned.push(m); };
+    arrive.teleportTokens = async () => { throw new Error("нет свободного места"); };
+    const r = await travel(w.scene, region, { ...T, lock: null }, { token: hero, user: w.self });
+    expect(r).toEqual({ ok: false, reason: "failed" });
+    expect(warned.join()).toContain("нет свободного места");
+  });
+
+  it("замок связи: ключ кампании запирает сторону без замка и дополняет замок карты названием", () => {
+    const key = { id: "tunnel-key", name: "Ключ на кожаном шнурке" };
+    expect(lockWith(null, key)).toEqual({ key: "tunnel-key", name: "Ключ на кожаном шнурке", dc: 0, skill: "" });
+    expect(lockWith({ key: "tunnel-key", dc: 15, skill: "slt" }, key)).toEqual({ key: "tunnel-key", name: "Ключ на кожаном шнурке", dc: 15, skill: "slt" });
+    // На карте свой ключ — он и остаётся.
+    expect(lockWith({ key: "other", dc: 0, skill: "" }, key)).toMatchObject({ key: "other", name: "" });
+    expect(lockWith({ key: "x" }, null)).toEqual({ key: "x" });
+  });
+
+  it("слоты: клетки за краем сетки проходимости не занимаются", () => {
+    const walk = "..#\n...";
+    const cells = slotCells({ at: [0.5, 0.5] }, walk, new Set(["1,0"]), 9);
+    expect(cells.every(([x, y]: number[]) => x >= 0 && y >= 0 && x < 3 && y < 2)).toBe(true);
+    expect(cells).not.toContainEqual([1, 0]);
+    expect(cells).not.toContainEqual([2, 0]);
+    expect(cells).toHaveLength(4);
   });
 });
 
@@ -148,7 +231,8 @@ describe("связывание кампании", () => {
       },
       "assets/maps/campaign--demo/gm-0123456789abcdef01234567/manifest.json": { campaign: true, journal: "campaign-journal.json" },
       "assets/maps/campaign--demo/gm-0123456789abcdef01234567/campaign-brief.secret.json": {
-        hiddenLinks: [{ id: "chute", from: "cellar/main/up", to: "village/main/cellar", mode: "party", oneWay: true }]
+        hiddenLinks: [{ id: "chute", from: "cellar/main/up", to: "village/main/cellar", mode: "party", oneWay: true }],
+        keys: [{ id: "cellar-key", name: "Ржавый ключ", opens: ["to-cellar"] }]
       }
     };
     (globalThis as any).fetch = async (url: string) => {
@@ -163,6 +247,12 @@ describe("связывание кампании", () => {
     // Последней записана тайная связь «chute» в одну сторону: из погреба в деревню.
     expect(up.behaviors[0].system).toMatchObject({ destination: fromCellarArrive.uuid, link: "chute", mode: "party", scene: "s" });
     expect(toCellar.behaviors[0].system).toMatchObject({ destination: upArrive.uuid, link: "to-cellar", mode: "token", scene: "s2" });
+    // Ключ, открывающий связь, запирает обе её стороны и несёт своё название.
+    expect(toCellar.behaviors[0].system.lock).toEqual({ key: "cellar-key", name: "Ржавый ключ", dc: 0, skill: "" });
+    expect(up.behaviors[0].system.lock).toMatchObject({ key: "cellar-key" });
+    // Связи одной карты (после её импорта): чужая карта ничего не трогает и не ругается.
+    expect(await linkCampaign("demo", { only: "elsewhere", quiet: true })).toEqual({ linked: 0, missing: [] });
+    expect((await linkCampaign("demo", { only: "cellar" })).linked).toBe(3);
 
     // Импорт кампании: карты без сцены импортируются, журнал заготовок заданий — только при journal: world.
     const imported: string[] = [];

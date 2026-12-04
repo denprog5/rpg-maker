@@ -89,6 +89,9 @@ export async function mapDirs(mapId) {
   return { base, gm };
 }
 
+/** Чья сводка у сцены: копия по шаблону (api.instantiate) читает сводку карты-шаблона. */
+export const briefIdOf = (scene) => (scene ? flagOf(scene, "instanceOf") ?? flagOf(scene, "mapId") : null);
+
 /** Открытая сводка карты (её может прочесть и игрок). */
 export async function openBrief(mapId) {
   if (openCache.has(mapId)) return openCache.get(mapId);
@@ -102,7 +105,7 @@ export async function openBrief(mapId) {
  * Без доступа к файловому браузеру (игрок) или без файла — null.
  */
 export async function secretBrief(scene) {
-  const mapId = flagOf(scene, "mapId");
+  const mapId = briefIdOf(scene);
   if (!mapId || !game.user?.isGM) return null;
   const hash = flagOf(scene, "buildHash");
   const cached = secretCache.get(mapId);
@@ -125,7 +128,7 @@ export function cacheOpen(mapId, brief) {
 
 /** Сводка ГМа: открытая и тайная части одним объектом. Игроку — только открытая. */
 export async function fullBrief(scene) {
-  const mapId = flagOf(scene, "mapId");
+  const mapId = briefIdOf(scene);
   const open = await openBrief(mapId);
   const secret = await secretBrief(scene);
   return { ...(open ?? {}), secret: secret ?? null };

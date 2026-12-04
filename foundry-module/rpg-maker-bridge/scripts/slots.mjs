@@ -19,8 +19,9 @@ export function defaultRef(slot) {
 
 /** Свободные клетки слота: область rect, точка at (с соседями 3 × 3) или точка метки pin; ближе к центру — раньше. */
 export function slotCells(slot, walk, taken, n) {
-  const rows = String(walk ?? "").split("\n");
-  const free = (x, y) => (rows[y]?.[x] ?? ".") === "." && !taken.has(`${x},${y}`);
+  const rows = walk ? String(walk).split("\n") : null;
+  // Есть сетка проходимости — клетка за её краем занята; нет (старая сводка) — свободно всё, что на карте.
+  const free = (x, y) => x >= 0 && y >= 0 && (rows ? rows[y]?.[x] === "." : true) && !taken.has(`${x},${y}`);
   const point = slot.at ?? slot.pin ?? (slot.path?.[0]);
   const rects = slot.rect ? [slot.rect] : point ? [[Math.floor(point[0]) - 1, Math.floor(point[1]) - 1, 3, 3]] : [];
   const [cx, cy] = point ?? (slot.rect ? [slot.rect[0] + slot.rect[2] / 2, slot.rect[1] + slot.rect[3] / 2] : [0, 0]);
@@ -31,7 +32,7 @@ export function slotCells(slot, walk, taken, n) {
   // Мало места в слоте — расширяем кольцами вокруг центра (до 4 клеток), как ГМ ставит толпу рядом.
   for (let r = 2; cells.length < n && r <= 4; r++) {
     for (let y = Math.floor(cy) - r; y <= Math.floor(cy) + r; y++) for (let x = Math.floor(cx) - r; x <= Math.floor(cx) + r; x++) {
-      if (x >= 0 && y >= 0 && free(x, y) && !cells.some(([a, b]) => a === x && b === y)) cells.push([x, y]);
+      if (free(x, y) && !cells.some(([a, b]) => a === x && b === y)) cells.push([x, y]);
     }
   }
   cells.sort((a, b) => Math.hypot(a[0] + 0.5 - cx, a[1] + 0.5 - cy) - Math.hypot(b[0] + 0.5 - cx, b[1] + 0.5 - cy));

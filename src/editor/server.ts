@@ -7,7 +7,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { parseDocument } from "yaml";
 import { buildMap } from "../build.ts";
 import { parseEdge } from "../geometry/grid.ts";
-import { type AssetMeta, assetSource, GenEntry, libraryDir, libraryRoot, listPacks, loadPack, type Pack } from "../library/pack.ts";
+import { type AssetMeta, assetSource, GenEntry, libraryDir, libraryRoot, listPacks, loadPack, packChain, type Pack } from "../library/pack.ts";
 import { compositeNote } from "../library/composite.ts";
 import { catalogOf, type CatalogQuery } from "../library/catalog.ts";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
@@ -57,14 +57,18 @@ export async function startEditor(options: { root: string; port: number }) {
   const packs = new Map<string, { stamp: string; checked: number; pack: Pack }>();
   const mtime = (file: string) => { try { const st = statSync(file); return `${st.size}:${st.mtimeMs}`; } catch { return "-"; } };
   const packStamp = (id: string, libraries: string[]) => {
-    const dir = join(libraryRoot(root), id);
-    const assets = join(dir, "assets");
-    const own = existsSync(assets) ? readdirSync(assets).filter((n) => n.endsWith(".json")).map((n) => mtime(join(assets, n))).join(",") : "";
+    // Пак-жанр зависит и от родителей по extends: их pack.yaml и ассеты тоже входят в отпечаток.
+    const dirs = packChain(join(libraryRoot(root), id));
+    const dir = dirs[0];
+    const own = dirs.map((d) => {
+      const assets = join(d, "assets");
+      return existsSync(assets) ? readdirSync(assets).filter((n) => n.endsWith(".json")).map((n) => mtime(join(assets, n))).join(",") : "";
+    }).join(";");
     const libs = libraries.map((lib) => {
       const d = libraryDir(libraryRoot(root), lib);
       return d ? [mtime(join(d, "library.yaml")), mtime(join(d, "index.json")), mtime(join(d, "assets"))].join("/") : "?";
     });
-    return [mtime(join(dir, "pack.yaml")), mtime(join(dir, "pack.local.yaml")), own, ...libs].join("|");
+    return [...dirs.map((d) => mtime(join(d, "pack.yaml"))), mtime(join(dir, "pack.local.yaml")), own, ...libs].join("|");
   };
   const getPack = (id: string): Pack => {
     const cached = packs.get(id);
@@ -423,17 +427,20 @@ export async function startEditor(options: { root: string; port: number }) {
       if (route === "campaign" && a && req.method === "GET") {
         if (!ID.test(a)) throw new Error("bad id");
         const { loadCampaign, checkCampaign, campaignBrief, campaignGraphHtml } = await import("../campaign/campaign.ts");
+        const { castSource } = await import("../campaign/cast.ts");
         const c = loadCampaign(a, root);
         checkCampaign(c);
         if (b === "graph") return send(res, 200, campaignGraphHtml(c), "text/html; charset=utf-8");
         const brief = campaignBrief(c);
-        const out = join(root, "out", "campaigns", a, "manifest.json");
+        const out = join(root, "out", "campaigns", c.spec.id, "manifest.json");
         return send(res, 200, {
           spec: c.spec,
           issues: c.issues.items,
           maps: [...c.maps.values()].map((m) => ({ id: m.id, name: m.map.spec.name, scale: m.map.spec.scale, approval: m.map.spec.approval, errors: m.report.errors, warnings: m.report.warnings })),
           missing: c.missing,
           quests: brief.secret.quests,
+          // Облик ролей: описание, слоты и есть ли портрет в cast/ кампании (файлы сборки — в build.cast).
+          cast: brief.secret.cast.map((m) => ({ id: m.id, name: m.name, look: m.look, for: m.for, portrait: !!castSource(c.dir, m.id) })),
           build: existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : null
         });
       }

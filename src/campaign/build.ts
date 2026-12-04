@@ -1,11 +1,12 @@
 // Сборка, выгрузка и пакет кампании. Карты пересобираются, только если изменились их map.yaml или стиль-пак.
 import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { buildMap } from "../build.ts";
 import { deployConfig, deployMap, uploadFolder, type JournalMode } from "../deploy/deploy.ts";
 import { zipDirectory } from "../deploy/zip.ts";
 import { campaignBrief, campaignFolder, campaignGraphHtml, campaignSecrets, checkCampaign, loadCampaign, questJournal, type Campaign } from "./campaign.ts";
+import { packChain } from "../library/pack.ts";
 import { writeCast } from "./cast.ts";
 import { writeQuestMarkers } from "./markers.ts";
 
@@ -19,19 +20,24 @@ export interface CampaignBuild {
   builds: Record<string, string>;
 }
 
-/** Отпечаток исходников карты: map.yaml и файлы стиль-пака (pack.yaml и картинки по размеру и времени). */
+/**
+ * Отпечаток исходников карты: map.yaml, остальные файлы папки карты (картинка-основа глобальной карты, иллюстрация)
+ * и файлы стиль-пака вместе с родителями по extends (pack.yaml и картинки по размеру и времени).
+ */
 export function sourceHash(specPath: string, packDir: string): string {
   const h = createHash("sha256").update(readFileSync(specPath));
   const walk = (dir: string) => {
     if (!existsSync(dir)) return;
     for (const name of readdirSync(dir).sort()) {
+      if (name === "_raw" || name.endsWith(".bak")) continue;
       const p = join(dir, name);
       const st = statSync(p);
       if (st.isDirectory()) walk(p);
       else h.update(`${p}|${st.size}|${Math.round(st.mtimeMs)}`);
     }
   };
-  walk(packDir);
+  walk(dirname(specPath));
+  for (const dir of packChain(packDir)) walk(dir);
   return h.digest("hex").slice(0, 16);
 }
 
@@ -109,7 +115,9 @@ export async function deployCampaign(target: string, options: { root: string; dr
   }
   for (const [mapId, cm] of result.campaign.maps) {
     console.log(`— карта ${mapId}`);
-    const code = await deployMap(cm.path, { root, dryRun, host: options.host, remote: options.remote, journal: options.journal });
+    // Карта только что собрана (или не менялась) сборкой кампании: второй раз не собираем.
+    const prebuilt = result.builds[mapId] ? { id: mapId, outDir: join(root, "out", mapId), buildHash: result.builds[mapId] } : undefined;
+    const code = await deployMap(cm.path, { root, dryRun, host: options.host, remote: options.remote, journal: options.journal, prebuilt });
     if (code) return code;
   }
   const cfg = deployConfig(root, options);

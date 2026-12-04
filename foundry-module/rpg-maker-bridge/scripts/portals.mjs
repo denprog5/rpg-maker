@@ -36,10 +36,22 @@ export function partyTokens(scene, token) {
   return party.some((t) => t.id === token.id) ? party : [token, ...party];
 }
 
-/** Ключ в инвентаре: предмет с таким именем или identifier у любого из идущих. */
-function hasKey(tokens, key) {
-  return tokens.some((t) => t.actor?.items?.some?.((it) => it.name === key || it.system?.identifier === key));
+const norm = (v) => String(v ?? "").trim().toLowerCase();
+
+/**
+ * Ключ в инвентаре у любого из идущих: предмет с identifier или именем, равным id ключа, либо с названием ключа
+ * из кампании (lock.name — его записывает связывание кампании).
+ */
+export function hasKey(tokens, lock) {
+  const id = norm(lock.key), name = norm(lock.name);
+  return tokens.some((t) => t.actor?.items?.some?.((it) => {
+    const n = norm(it.name);
+    return (id && (n === id || norm(it.system?.identifier) === id)) || (name && n === name);
+  }));
 }
+
+/** Режим перехода: «по одному» — только если так задано; пусто — вся группа (решение владельца для v2). */
+export const partyMode = (T) => T.mode !== "token";
 
 /** Шаг в регион перехода. */
 export async function onPortal(T, { scene, region, event }) {
@@ -67,7 +79,8 @@ export async function travel(scene, region, T, { token, user = null, force = fal
     ui.notifications?.warn(`rpg-maker: нет места прибытия ${T.destination}`);
     return { ok: false, reason: "missing" };
   }
-  const party = tokens ?? (T.mode === "party" ? partyTokens(scene, token) : [token]);
+  const group = partyMode(T);
+  const party = tokens ?? (group ? partyTokens(scene, token) : [token]);
   const veto = Hooks.call("rpgMakerBridge.portalRequest", { scene, region, portal: T, token, tokens: party, user, destination: dest });
   if (veto === false) return { ok: false, reason: "vetoed" };
 
@@ -75,14 +88,15 @@ export async function travel(scene, region, T, { token, user = null, force = fal
   const state = (stored.portals[T.portal] ??= {});
   if (T.lock && !state.unlocked && !force) {
     let opened = false, how = "";
-    if (T.lock.key && hasKey(party, T.lock.key)) { opened = true; how = `ключ «${T.lock.key}»`; }
+    const keyName = T.lock.name || T.lock.key;
+    if (T.lock.key && hasKey(party, T.lock)) { opened = true; how = `ключ «${keyName}»`; }
     else if (T.lock.dc) {
       const skill = T.lock.skill || "ath";
       const roll = token.actor?.rollSkill ? (await token.actor.rollSkill({ skill, target: T.lock.dc }, { configure: false }))?.[0] : null;
       if (roll && roll.total >= T.lock.dc) { opened = true; how = `${CHECK_LABEL[skill] ?? skill} ${roll.total}`; }
     }
     if (!opened) {
-      await ChatMessage.create({ speaker: { alias: name }, whisper: ownersOf(token), content: `<p><em>Заперто${T.lock.key ? `: нужен ${escapeHtml(T.lock.key)}` : ""}.</em></p>` });
+      await ChatMessage.create({ speaker: { alias: name }, whisper: ownersOf(token), content: `<p><em>Заперто${T.lock.key ? `: нужен ключ «${escapeHtml(keyName)}»` : ""}.</em></p>` });
       return { ok: false, reason: "locked" };
     }
     state.unlocked = true;
@@ -94,15 +108,23 @@ export async function travel(scene, region, T, { token, user = null, force = fal
   if (other) game.scenes?.preload?.(dest.parent.id);
   if (T.ask && !force) {
     const where = other ? (dest.parent.navName || dest.parent.name) : dest.name;
-    const ok = await ask(user, { title: name, text: `${T.mode === "party" ? "Вся группа" : token.name} переходит: ${where}?` });
+    const ok = await ask(user, { title: name, text: `${group ? "Вся группа" : token.name} переходит: ${where}?` });
     if (!ok) return { ok: false, reason: "declined" };
   }
   // Глобальная карта: группа — одна фишка отряда (актёр dnd5e «группа»), обратно — фишки участников.
-  const overland = other && T.mode === "party" ? await overlandTravel(scene, dest, party) : null;
-  const moved = overland ?? await dest.teleportTokens(party, { placement: "random", snap: true, avoidOccupied: true });
+  // Перенос может не выйти (нет прав, занято место прибытия, сцена удалена): мост не падает, ГМ видит причину.
+  let moved;
+  try {
+    const overland = other && group ? await overlandTravel(scene, dest, party) : null;
+    moved = overland ?? await dest.teleportTokens(party, { placement: "random", snap: true, avoidOccupied: true });
+  } catch (error) {
+    console.error(`${MODULE_ID} | переход ${name}`, error);
+    warnGM(`переход «${name}» не удался: ${error?.message ?? error}`);
+    return { ok: false, reason: "failed" };
+  }
   if (other) {
     // Группа — сцена становится активной для всех; один токен — переносим тех, кто его видит.
-    if (T.mode === "party") await dest.parent.activate();
+    if (group) await dest.parent.activate();
     else dest.parent.pullUsers?.(game.users.filter((u) => u.active && !u.isGM && token.testUserPermission?.(u, "OWNER")));
   }
   emit("portalDone", { from: scene, to: dest.parent, portal: T, tokens: [...(moved?.values?.() ?? moved ?? [])] });

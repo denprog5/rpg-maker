@@ -137,19 +137,25 @@ async function spellLook(identifier) {
  * Регионы пересоздаются целиком: обновление региона не меняет его поведения, а их состояние (сработавшая ловушка,
  * найденный тайник) должно сбрасываться повторным импортом. Контейнеры DAS сохраняют свой склад (system.actor), поэтому
  * положенный ГМом лут переживает обновление: _id поведения тот же, и склад остаётся «своим» (containerOf совпадает).
+ * Переходы сохраняют место прибытия (destination): обновление карты не рвёт связи кампании.
  */
 async function syncRegions(scene, docs) {
   const collection = scene.getEmbeddedCollection("Region");
   const stores = new Map();
+  // Куда связан переход (другая сцена кампании или копия по шаблону), знает только мир: в сборке этого нет.
+  const routes = new Map();
   for (const region of collection.values()) {
     for (const b of region.behaviors ?? []) {
       if (b.type === `${DAS}.container` && b.system?.actor) stores.set(b.id, { actor: b.system.actor, rolled: b.system.rolled });
+      if (b.type === `${BRIDGE_TYPE}portal` && b.system?.destination) {
+        routes.set(b.id, { destination: b.system.destination, link: b.system.link ?? "", scene: b.system.scene ?? "" });
+      }
     }
   }
   const data = docs.map((doc) => {
     const copy = resolveRefs(foundry.utils.deepClone(doc), scene);
     for (const b of copy.behaviors ?? []) {
-      const keep = stores.get(b._id);
+      const keep = stores.get(b._id) ?? routes.get(b._id);
       if (keep) Object.assign((b.system ??= {}), keep);
     }
     return copy;

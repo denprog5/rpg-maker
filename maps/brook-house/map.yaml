@@ -29,6 +29,9 @@ levels:
       - { id: b-ground-l2, at: [ 13, 5 ], preset: candle }
     roofs:
       - { id: b-roof, areas: &a1 [ b-ground-1, b-ground-2 ], material: thatch }
+    portals:
+      # Выход на улицу: дом по шаблону кампании связывается этой точкой с дверью здания в поселении.
+      - { id: street, name: На улицу, kind: door, enter: [ 5, 16, 4, 1 ], arrive: [ 5, 12, 4, 2 ], facing: n, ask: true, mode: token }
     slots:
       - { id: b-family, kind: inhabitant, mode: open, area: b-ground-1, role: villager, posture: working }
     buildings:

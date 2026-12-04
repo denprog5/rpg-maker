@@ -31,6 +31,8 @@ describe("здание по контуру", () => {
         expect(map.stairs[0].levels).toEqual(map.levels.map((l) => l.id));
       }
       expect(map.levels[0].roofs).toHaveLength(1);
+      // Выход на улицу есть у каждого здания: без него дом по шаблону не связать с дверью в поселении.
+      expect(map.levels[0].portals.map((p) => [p.id, p.mode])).toEqual([["street", "token"]]);
     });
   }
 

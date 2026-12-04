@@ -73,6 +73,12 @@ export function checkMap(specPath: string, root = process.cwd()) {
   const spec = loadSpecFile(specPath);
   const pack = loadPack(spec.style, root);
   const map = resolveMap(spec, pack);
+  // Картинка-основа глобальной карты и сцены-иллюстрации: без файла фон молча стал бы пустым.
+  for (const [what, image] of [["overland.image", spec.overland?.image], ["theater.image", spec.theater?.image]] as const) {
+    if (!image) continue;
+    const file = isAbsolute(image) ? image : join(dirname(specPath), image);
+    if (!existsSync(file)) map.issues.error("W2", `Нет картинки ${what}: ${image} (ищется от папки карты ${dirname(specPath)})`);
+  }
   const report = validateMap(map);
   return { map, report };
 }

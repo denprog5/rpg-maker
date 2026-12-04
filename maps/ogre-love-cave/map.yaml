@@ -309,7 +309,7 @@ levels:
     # ── Версия 2: только данные, фон тот же. Переходы кампании, слоты для мастера, механизм и опасная зона. ──
     portals:
       - { id: mouth, name: Вход в пещеру, kind: cave, enter: [0, 30, 1, 3], arrive: [1, 30, 3, 3], facing: e }
-      - { id: outlet, name: Выход «Отрыжка горы», kind: cave, enter: [53, 7, 1, 3], arrive: [49, 7, 3, 3], facing: w }
+      - { id: back-exit, name: Выход «Отрыжка горы», kind: cave, enter: [53, 7, 1, 3], arrive: [49, 7, 3, 3], facing: w }
 
     slots:
       - { id: trophy-guard, kind: encounter, area: entry, threat: easy, count: 1, tactics: hold, hint: "огр-привратник любуется трофеями" }

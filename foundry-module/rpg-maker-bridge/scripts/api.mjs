@@ -3,7 +3,7 @@
 import { BRIDGE_TYPES } from "./fields.mjs";
 import { HAZARD_PRESETS } from "./rules.mjs";
 import { cacheOpen, fetchJson, flagOf, fullBrief, gameOf, MAPS_ROOT, mapDirs, MODULE_ID, openBrief, saveGame, secretBrief, warnGM } from "./store.mjs";
-import { applyEffect, mechanismInfo, reapplyGame, setMechanism as setMech, setState as setSt, withGame } from "./effects.mjs";
+import { applyEffect, mechanismInfo, puzzleInfo, reapplyGame, setMechanism as setMech, setState as setSt, stateInfo, withGame } from "./effects.mjs";
 import { partyLevel, pressPlate, resetPuzzle as resetP, resetTrap as resetT, useMechanism } from "./game.mjs";
 import { portalRegion, portalSystem, travel as travelVia } from "./portals.mjs";
 import { openSlotsDialog, placeSlots } from "./slots.mjs";
@@ -90,7 +90,9 @@ export async function addressOf(doc) {
 export async function links(sceneOrMap) {
   const mapId = mapOf(sceneArg(sceneOrMap) ?? sceneOrMap);
   const campaign = await getCampaign();
-  return (campaign?.links ?? []).filter((l) => l.from.startsWith(`${mapId}/`) || l.to.startsWith(`${mapId}/`));
+  // Скрытые связи (неоткрытые места, скрытые переходы) лежат в тайной части: их видит только ГМ.
+  const all = [...(campaign?.links ?? []), ...(campaign?.secret?.hiddenLinks ?? []).map((l) => ({ ...l, hidden: true }))];
+  return all.filter((l) => String(l.from).startsWith(`${mapId}/`) || String(l.to).startsWith(`${mapId}/`));
 }
 
 /** Перевести группу или токены через переход по адресу, без вопроса (ведёт ГМ). */
@@ -111,24 +113,46 @@ const splitAddr = (addrOrId) => {
   return parts.length >= 3 ? { scene: sceneOfMap(parts[0]), id: parts.at(-1) } : { scene: canvas?.scene ?? null, id: parts[0] };
 };
 
-/** Механизм в состояние (без проверки навыка и без «кто дёрнул»). */
-export async function setMechanism(addrOrId, state) {
+/** Сцена, её тайная сводка и механизм по адресу или id; чего-то нет — исключение с причиной (API вернёт ok: false). */
+async function mechanismAt(addrOrId) {
   const { scene, id } = splitAddr(addrOrId);
   if (!scene) throw new Error(`Нет сцены для ${addrOrId}`);
-  return setMech(scene, id, state);
+  const secret = await secretBrief(scene);
+  if (!secret) throw new Error("Нет тайной сводки карты: вызов доступен ГМу после rpgm deploy");
+  const info = mechanismInfo(secret, id);
+  if (!info) throw new Error(`Нет механизма ${id} на карте ${flagOf(scene, "mapId")}`);
+  return { scene, id, info };
 }
 
-/** Использовать механизм от имени токена: проверка, предмет, следующее состояние — как щелчок игрока. */
+/** Механизм в состояние (без проверки навыка и без «кто дёрнул»). */
+export async function setMechanism(addrOrId, state) {
+  const { scene, id, info } = await mechanismAt(addrOrId);
+  if (info.states && !info.states.includes(state)) throw new Error(`У механизма ${id} нет состояния ${state}: есть ${info.states.join(", ")}`);
+  await setMech(scene, id, state);
+  return { ok: true, state: gameOf(scene).mechanisms[id] ?? state };
+}
+
+/**
+ * Использовать механизм от имени токена: проверка, предмет, следующее состояние — как щелчок игрока.
+ * changed: false — механизм не поддался (провал проверки, нет предмета, уже сработал).
+ */
 export async function use(addrOrId, token = null) {
-  const { scene, id } = splitAddr(addrOrId);
-  return useMechanism(scene, id, { token });
+  const { scene, id, info } = await mechanismAt(addrOrId);
+  const before = gameOf(scene).mechanisms[id] ?? info.initial ?? null;
+  await useMechanism(scene, id, { token });
+  const state = gameOf(scene).mechanisms[id] ?? info.initial ?? null;
+  return { ok: true, changed: state !== before, state };
 }
 
 /** Состояние карты: «ночь», «затоплено», «тревога». */
 export async function setState(id, on = true, sceneOrMap) {
   const scene = sceneArg(sceneOrMap);
   if (!scene) throw new Error("Нет сцены");
-  return setSt(scene, id, !!on);
+  const secret = await secretBrief(scene);
+  if (!secret) throw new Error("Нет тайной сводки карты: вызов доступен ГМу после rpgm deploy");
+  if (!stateInfo(secret, id)) throw new Error(`Нет состояния ${id}: есть ${(secret.states ?? []).map((s) => s.id).join(", ") || "—"}`);
+  await setSt(scene, id, !!on);
+  return { ok: true, on: !!gameOf(scene).states[id] };
 }
 
 /** Открыть тайное по адресу: переход, механизм, тайник, потайную дверь, лестницу. */
@@ -147,6 +171,7 @@ export async function placeHazard({ scene: sceneOrMap, preset = "fire", severity
   const scene = sceneArg(sceneOrMap);
   if (!scene) throw new Error("Нет сцены");
   if (!HAZARD_PRESETS[preset]) throw new Error(`Нет пресета ${preset}: ${Object.keys(HAZARD_PRESETS).join(", ")}`);
+  if (!rect && !at) throw new Error("Нужна область зоны: rect [x, y, ширина, высота] или точка at [x, y] в клетках");
   const g = scene.grid.size;
   const [x, y, w, h] = rect ?? [at[0] - size / 2, at[1] - size / 2, size, size];
   const id = `tmp-${foundry.utils.randomID(8)}`;
@@ -164,7 +189,7 @@ export async function placeHazard({ scene: sceneOrMap, preset = "fire", severity
 export async function clearHazard(regionOrHazardId, sceneOrMap) {
   const scene = sceneArg(sceneOrMap);
   const region = scene?.regions.get(regionOrHazardId) ?? scene?.regions.find((r) => flagOf(r, "hazard") === regionOrHazardId && flagOf(r, "temporary"));
-  if (!region) return false;
+  if (!region) throw new Error(`Нет временной опасной зоны ${regionOrHazardId}`);
   await region.delete();
   return true;
 }
@@ -220,12 +245,27 @@ export async function instantiate(templateMapId, { name, door = null } = {}) {
   return scene;
 }
 
-async function setDestination(region, arrive, link, mode) {
+/**
+ * Замок перехода с ключом кампании: ключ связи запирает обе её стороны, даже если на карте замка нет; название ключа
+ * (предмет в инвентаре зовётся им, а не id) дописывается к замку карты. Вскрытие (dc, skill) — только из карты.
+ */
+export function lockWith(current, key) {
+  if (!key) return current ?? null;
+  const same = !current?.key || current.key === key.id;
+  return { key: current?.key || key.id, name: same ? key.name ?? "" : current?.name ?? "", dc: current?.dc ?? 0, skill: current?.skill ?? "" };
+}
+
+async function setDestination(region, arrive, link, mode, key = null) {
   const b = region.behaviors.find((x) => x.type === `${MODULE_ID}.portal`);
   if (!b) return false;
-  await region.updateEmbeddedDocuments("RegionBehavior", [{ _id: b.id, system: { destination: arrive.uuid, link, scene: arrive.parent?.id ?? "", ...(mode ? { mode } : {}) } }]);
+  const lock = key ? { lock: lockWith(b.system?.lock, key) } : {};
+  await region.updateEmbeddedDocuments("RegionBehavior", [{ _id: b.id, system: { destination: arrive.uuid, link, scene: arrive.parent?.id ?? "", ...(mode ? { mode } : {}), ...lock } }]);
   return true;
 }
+
+let campaignImports = 0;
+/** Идёт импорт кампании целиком: связи проставит он сам, когда закончит. */
+export const importingCampaign = () => campaignImports > 0;
 
 /**
  * Кампания целиком: импортировать (или обновить) каждую карту из сводки, что лежит в Data/assets/maps/, и связать
@@ -240,11 +280,17 @@ export async function importCampaign(id, { reset = false, listMaps, importMap, i
   const available = await list();
   let imported = 0;
   const missing = [];
-  for (const m of campaign.maps ?? []) {
-    const found = available.find((x) => x.manifest.id === m.id);
-    if (!found) { missing.push(m.id); continue; }
-    if (!found.scene || flagOf(found.scene, "buildHash") !== found.manifest.buildHash || reset) await doImport(found.dir, found.manifest, { reset });
-    imported++;
+  campaignImports++;
+  try {
+    // Карты неоткрытых мест — в тайной части сводки: их названия игрокам не видны.
+    for (const m of [...(campaign.maps ?? []), ...(campaign.secret?.hiddenMaps ?? [])]) {
+      const found = available.find((x) => x.manifest.id === m.id);
+      if (!found) { missing.push(m.id); continue; }
+      if (!found.scene || flagOf(found.scene, "buildHash") !== found.manifest.buildHash || reset) await doImport(found.dir, found.manifest, { reset });
+      imported++;
+    }
+  } finally {
+    campaignImports--;
   }
   const r = await linkCampaign(id);
   // Заготовки заданий — отдельный журнал ГМа, только при «journal: world» (с ИИ-мастером журнала нет).
@@ -262,7 +308,7 @@ export async function importCampaign(id, { reset = false, listMaps, importMap, i
  * Связать кампанию: для каждой связи «переход → переход» записать в поведение перехода UUID региона прибытия
  * другой карты. Сцены должны быть импортированы. Возвращает число связанных и список недостающих.
  */
-export async function linkCampaign(id) {
+export async function linkCampaign(id, { only = null, quiet = false } = {}) {
   const campaign = await getCampaign(id);
   if (!campaign) throw new Error(`Нет сводки кампании ${id ?? ""}: загрузите её (rpgm campaign deploy)`);
   if (id) await game.settings.set(MODULE_ID, "campaign", id);
@@ -273,18 +319,26 @@ export async function linkCampaign(id) {
     const scene = sceneOfMap(mapId);
     return scene?.regions.find((r) => flagOf(r, "portal") === portal && flagOf(r, "arrive")) ?? null;
   };
+  const keys = campaign.secret?.keys ?? [];
+  // Ключ стороны связи: ключ самой связи либо ключ, который открывает эту связь или этот переход (keys[].opens).
+  const keyOf = (l, addr) => keys.find((k) => k.id === l.key) ?? keys.find((k) => (k.opens ?? []).some((o) => o === l.id || o === addr))
+    ?? (l.key ? { id: l.key, name: null } : null);
   for (const l of [...(campaign.links ?? []), ...(campaign.secret?.hiddenLinks ?? [])]) {
+    if (!l.from || !l.to) continue;
     const pairs = [[l.from, l.to], ...(l.oneWay ? [] : [[l.to, l.from]])];
     for (const [from, to] of pairs) {
       const [mapId, , portal] = from.split("/");
+      // only — связи одной карты (после её импорта): её переходы и переходы соседей к ней.
+      if (only && mapId !== only && to.split("/")[0] !== only) continue;
       const scene = sceneOfMap(mapId);
       const region = scene ? portalRegion(scene, portal) : null;
       const arrive = arriveOf(to);
       if (!region || !arrive) { missing.push(`${from} → ${to}`); continue; }
-      if (await setDestination(region, arrive, l.id, l.mode)) linked++;
+      const mapKey = keys.find((k) => k.id === portalSystem(region)?.lock?.key) ?? null;
+      if (await setDestination(region, arrive, l.id, l.mode, keyOf(l, from) ?? mapKey)) linked++;
     }
   }
-  if (missing.length) warnGM(`не связано ${missing.length}: ${missing.slice(0, 4).join("; ")} — импортируйте недостающие карты`);
+  if (missing.length && !quiet) warnGM(`не связано ${missing.length}: ${missing.slice(0, 4).join("; ")} — импортируйте недостающие карты`);
   return { linked, missing };
 }
 
@@ -331,7 +385,12 @@ export async function rescale(level = 0) {
 /** Нажать плиту головоломки по адресу «карта/этаж/головоломка» и id плиты (ГМ за игрока). */
 export const press = async (puzzleAddr, plate) => {
   const { scene, id } = splitAddr(puzzleAddr);
-  return pressPlate(scene, id, plate);
+  if (!scene) throw new Error(`Нет сцены для ${puzzleAddr}`);
+  const p = puzzleInfo(await secretBrief(scene), id);
+  if (!p) throw new Error(`Нет головоломки ${id} на карте ${flagOf(scene, "mapId")}`);
+  if (!(p.plates ?? []).some((x) => x.id === plate)) throw new Error(`У головоломки ${id} нет плиты ${plate}`);
+  await pressPlate(scene, p.id, plate);
+  return { ok: true, solved: !!gameOf(scene).puzzles[p.id]?.solved };
 };
 
 /**
@@ -343,6 +402,8 @@ export function safe(fn, action = false) {
     try {
       const out = await fn(...args);
       if (!action) return out;
+      // null от действия — не вышло (нет тайной сводки, не создан регион): так и говорим, а не ok: true.
+      if (out === null) return { ok: false, reason: "не выполнено: нет тайной сводки карты или объекта" };
       if (out && typeof out === "object" && !Array.isArray(out) && "ok" in out) return out;
       return { ok: true, ...(out && typeof out === "object" && !Array.isArray(out) ? { result: out.id ?? out.uuid ?? true } : out !== undefined ? { result: out } : {}) };
     } catch (error) {

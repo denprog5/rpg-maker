@@ -29,6 +29,10 @@
     .q img { width: 22px; height: 22px; }
     .q ul { margin: 4px 0 0; padding-left: 18px; }
     .tag { font-size: 11px; color: var(--muted); }
+    .cast { display: flex; gap: 10px; align-items: flex-start; }
+    .cast img { width: 56px; height: 56px; flex: none; border-radius: 50%; }
+    .cast .noimg { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 1px dashed var(--line); display: grid; place-items: center; color: var(--muted); font-size: 10px; text-align: center; }
+    .cast p { margin: 2px 0; }
     .hidden-mark { color: var(--warn); font-size: 11px; }
     .empty { color: var(--muted); }
     .jobline { color: var(--muted); font-size: 12px; white-space: pre-wrap; max-height: 9em; overflow: auto; margin: 6px 0 0; }
@@ -56,6 +60,8 @@
     <table id="maps"></table>
     <h2>Задания</h2>
     <div id="quests"></div>
+    <h2>Облик ролей</h2>
+    <div id="cast"></div>
     <h2>Сборка</h2>
     <div id="buildInfo"></div>
   </aside>

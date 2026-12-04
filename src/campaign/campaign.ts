@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { checkMap, findSpec } from "../build.ts";
-import { concealedOf, objectPlace, pinNear } from "../brief/brief.ts";
+import { concealedOf, objectPlace, pinNear, portalConcealed } from "../brief/brief.ts";
 import { MODULE_ID, stableId } from "../export/foundry.ts";
 import type { ResolvedLevel, ResolvedMap } from "../spec/resolve.ts";
 import { IssueList } from "../validate/issues.ts";
@@ -394,6 +394,13 @@ export function checkCampaign(c: Campaign): IssueList {
     }
   }
 
+  // Ключи по кругу: каждый лежит за замком другого. По одному K1 этого не видит.
+  const withKeys = reachableWithKeys(c);
+  for (const s of spec.sites) {
+    if (!s.map || !reach.has(s.map) || withKeys.has(s.map) || spec.templates.some((t) => t.map === s.map)) continue;
+    issues.error("K1", `Место ${s.id} (${s.map}) заперто ключами, до которых не дойти раньше их замков: проверьте, где лежат ${spec.keys.map((k) => k.id).join(", ")}`);
+  }
+
   // ── W1: глобальная карта и дороги ──
   for (const s of spec.sites) {
     if (!s.on) continue;
@@ -454,14 +461,27 @@ export function campaignBrief(c: Campaign, builds: Record<string, string> = {}, 
     const a = endOf(c, l.a), b = endOf(c, l.b);
     return { id: l.id, name: l.name ?? null, from: a.addr, to: b.addr, mode: l.mode, oneWay: l.oneWay, key: l.key ?? null, kind: a.spec?.kind ?? null };
   };
-  const touchesHidden = (l: LinkSpec) => [l.a, l.b].some((e) => ("overland" in e ? hidden.has(e.site) : spec.sites.some((s) => hidden.has(s.id) && s.map === e.map)));
+  // Карта скрыта, пока не открыто ни одно её место (шаблоны и карты открытых мест видны).
+  const hiddenMaps = new Set([...c.maps.keys()].filter((id) => {
+    const sites = spec.sites.filter((s) => s.map === id);
+    return sites.length > 0 && sites.every((s) => hidden.has(s.id)) && !spec.templates.some((t) => t.map === id);
+  }));
+  // Связь тайная, если её конец — неоткрытое место, его карта или скрытый переход (hidden либо в тайной комнате).
+  const endHidden = (e: LinkEndSpec) => {
+    if ("overland" in e) return hidden.has(e.site);
+    const end = endOf(c, e);
+    if (hidden.has(e.map) || spec.sites.some((s) => hidden.has(s.id) && s.map === end.mapId)) return true;
+    return !!(end.level && end.spec && portalConcealed(end.level, end.spec));
+  };
+  const touchesHidden = (l: LinkSpec) => endHidden(l.a) || endHidden(l.b);
+  const mapOut = (m: CampaignMap) => ({ id: m.id, name: m.map.spec.name, scale: m.map.spec.scale, folder: m.id, build: builds[m.id] ?? null });
   const startMap = mapOfSite(c, spec.start.site);
   const startLevel = startMap && spec.start.portal ? portalLevel(c.maps.get(startMap)!.map, spec.start.portal) : undefined;
   const open = {
     brief: BRIEF_VERSION, campaign: spec.id, name: spec.name, version: spec.version, genre: spec.genre, party: spec.party, style: spec.style ?? null,
     start: { site: spec.start.site, map: startMap ?? null, addr: startMap && startLevel ? `${startMap}/${startLevel.id}/${spec.start.portal}` : null },
     sites: spec.sites.filter((s) => s.discovered).map((s) => ({ id: s.id, name: s.name ?? null, kind: s.kind, map: s.map ?? null, parent: s.parent ?? null, on: s.on ?? null, pin: sitePin(c, s.id), levels: s.levels ?? null, tags: s.tags })),
-    maps: [...c.maps.values()].map((m) => ({ id: m.id, name: m.map.spec.name, scale: m.map.spec.scale, folder: m.id, build: builds[m.id] ?? null })),
+    maps: [...c.maps.values()].filter((m) => !hiddenMaps.has(m.id)).map(mapOut),
     links: spec.links.filter((l) => !touchesHidden(l)).map(linkOut),
     routes: spec.routes.filter((r) => !hidden.has(r.from) && !hidden.has(r.to)).map((r) => ({ id: r.id, name: r.name ?? null, from: r.from, to: r.to, miles: r.miles, terrain: r.terrain, path: r.path })),
     // Значки меток заданий в стиле пака (сами задания — в тайной части).
@@ -471,6 +491,8 @@ export function campaignBrief(c: Campaign, builds: Record<string, string> = {}, 
   const secret = {
     brief: BRIEF_VERSION, campaign: spec.id,
     hooks: spec.hooks ?? null,
+    // Карты неоткрытых мест: их названия и само их существование игрокам не видны, мост импортирует их у ГМа.
+    hiddenMaps: [...c.maps.values()].filter((m) => hiddenMaps.has(m.id)).map(mapOut),
     hiddenSites: spec.sites.filter((s) => !s.discovered).map((s) => ({ id: s.id, name: s.name ?? null, kind: s.kind, map: s.map ?? null, on: s.on ?? null, pin: sitePin(c, s.id), notes: s.notes ?? null })),
     quests: (spec.hooks?.quests ?? []).map((q) => questDoc(c, q)),
     siteNotes: Object.fromEntries(spec.sites.filter((s) => s.notes).map((s) => [s.id, s.notes])),
@@ -536,7 +558,8 @@ export function campaignSecrets(c: Campaign): string[] {
   const add = (v?: string) => { if (v && v.trim().length >= 6) out.push(v.trim()); };
   add(c.spec.hooks?.premise); c.spec.hooks?.truths.forEach(add); add(c.spec.hooks?.notes);
   for (const q of c.spec.hooks?.quests ?? []) { add(q.title); add(q.hint); add(q.secret); q.goals.forEach((g) => add(g.text)); }
-  for (const s of c.spec.sites) add(s.notes);
+  for (const s of c.spec.sites) { add(s.notes); if (!s.discovered) add(s.name); }
+  for (const k of c.spec.keys) add(k.name);
   for (const m of c.spec.cast) { add(m.name); add(m.look); }
   return out;
 }

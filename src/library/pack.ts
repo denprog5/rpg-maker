@@ -245,6 +245,20 @@ function readPackRaw(libRoot: string, id: string, depth = 0): Record<string, any
   return raw;
 }
 
+/** Папки пака и его родителей по extends: [сам, родитель, …]. От них зависят сборка карты и кэши пака. */
+export function packChain(dir: string): string[] {
+  const out = [dir];
+  for (let d = dir; out.length <= 4;) {
+    const file = join(d, "pack.yaml");
+    const parent = existsSync(file) ? (parseYaml(readFileSync(file, "utf8")) ?? {}).extends : undefined;
+    if (!parent) break;
+    d = resolve(d, "..", String(parent));
+    if (out.includes(d)) break;
+    out.push(d);
+  }
+  return out;
+}
+
 export function loadPack(id: string, root = process.cwd()): Pack {
   const dir = join(libraryRoot(root), id);
   const raw = readPackRaw(libraryRoot(root), id);
@@ -317,12 +331,7 @@ export function packFromSpec(spec: PackSpec, dir: string): Pack {
   const files = new Map<string, string>();
   readAssetDir(join(dir, "assets"), assets, files, true);
   // Пак-жанр видит ассеты родителя (и его родителя): свои важнее.
-  for (let parent = spec.extends, depth = 0; parent && depth < 4; depth++) {
-    const parentDir = resolve(dir, "..", parent);
-    readAssetDir(join(parentDir, "assets"), assets, files, false);
-    const file = join(parentDir, "pack.yaml");
-    parent = existsSync(file) ? (parseYaml(readFileSync(file, "utf8")) ?? {}).extends : undefined;
-  }
+  for (const parentDir of spec.extends ? packChain(dir).slice(1) : []) readAssetDir(join(parentDir, "assets"), assets, files, false);
   const own = new Map(assets);
   const libraryOf = new Map<string, string>();
   for (const lib of spec.libraries) {
