@@ -2,7 +2,7 @@
 // Регион перехода хранит только данные; куда он ведёт (destination — UUID региона прибытия, возможно в другой сцене),
 // мост записывает при связывании кампании (api.linkCampaign). Переход делает активный ГМ: только он создаёт токены
 // в чужой сцене. Игрока он спрашивает через запрос пользователю; режим party ведёт всю группу и переключает сцену.
-import { CHECK_LABEL, emit, escapeHtml, flagOf, gameOf, isActiveGM, MODULE_ID, ownersOf, saveGame, warnGM } from "./store.mjs";
+import { CHECK_LABEL, emit, escapeHtml, fetchJson, flagOf, gameOf, gmIds, isActiveGM, mapDirs, MODULE_ID, ownersOf, saveGame, warnGM } from "./store.mjs";
 import { regionBounds } from "./traps.mjs";
 
 const displaced = (event) => event?.data?.movement?.passed?.waypoints?.at(-1)?.action === "displace";
@@ -38,9 +38,29 @@ export function partyTokens(scene, token) {
 
 const norm = (v) => String(v ?? "").trim().toLowerCase();
 
+let keyCache = { id: null, names: null };
+
+/**
+ * Названия ключей кампании { id: название } — только у ГМа, из тайной сводки кампании. В поведении региона лежит лишь
+ * id ключа: сцену читают клиенты игроков, а название ключа («Ключ от хода контрабандистов») выдало бы тайну.
+ */
+export async function keyNames() {
+  const id = game.settings?.get?.(MODULE_ID, "campaign");
+  if (!id || !game.user?.isGM) return {};
+  if (keyCache.id === id && keyCache.names) return keyCache.names;
+  const { gm } = await mapDirs(`campaign--${id}`);
+  const secret = gm ? await fetchJson(`${gm}/campaign-brief.secret.json`).catch(() => null) : null;
+  const names = Object.fromEntries((secret?.keys ?? []).filter((k) => k.name).map((k) => [k.id, k.name]));
+  if (secret) keyCache = { id, names };
+  return names;
+}
+
+/** Сводку кампании перезагрузили или связали заново — названия ключей читаются снова. */
+export const forgetKeys = () => { keyCache = { id: null, names: null }; };
+
 /**
  * Ключ в инвентаре у любого из идущих: предмет с identifier или именем, равным id ключа, либо с названием ключа
- * из кампании (lock.name — его записывает связывание кампании).
+ * из кампании (lock.name — его подставляет ГМ-клиент из тайной сводки, в данных региона названия нет).
  */
 export function hasKey(tokens, lock) {
   const id = norm(lock.key), name = norm(lock.name);
@@ -65,9 +85,9 @@ export async function onPortal(T, { scene, region, event }) {
 
 /**
  * Перейти: проверить замок, спросить, перенести токен или группу в регион прибытия, переключить сцену.
- * options.force — без вопроса и без замка (API, ГМ ведёт группу сам).
+ * options.force — без вопроса и без замка (API, ГМ ведёт группу сам); options.keys — откуда брать названия ключей.
  */
-export async function travel(scene, region, T, { token, user = null, force = false, tokens = null } = {}) {
+export async function travel(scene, region, T, { token, user = null, force = false, tokens = null, keys = keyNames } = {}) {
   const name = T.portal || region?.name || "переход";
   if (!T.destination) {
     await ChatMessage.create({ speaker: { alias: "rpg-maker" }, whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
@@ -88,15 +108,17 @@ export async function travel(scene, region, T, { token, user = null, force = fal
   const state = (stored.portals[T.portal] ??= {});
   if (T.lock && !state.unlocked && !force) {
     let opened = false, how = "";
-    const keyName = T.lock.name || T.lock.key;
-    if (T.lock.key && hasKey(party, T.lock)) { opened = true; how = `ключ «${keyName}»`; }
+    // Название ключа знает только ГМ-клиент (переход выполняет он): игроку до открытия оно не показывается.
+    const keyName = (T.lock.key && (await keys().catch(() => ({})))[T.lock.key]) || T.lock.key;
+    if (T.lock.key && hasKey(party, { key: T.lock.key, name: keyName })) { opened = true; how = `ключ «${keyName}»`; }
     else if (T.lock.dc) {
       const skill = T.lock.skill || "ath";
       const roll = token.actor?.rollSkill ? (await token.actor.rollSkill({ skill, target: T.lock.dc }, { configure: false }))?.[0] : null;
       if (roll && roll.total >= T.lock.dc) { opened = true; how = `${CHECK_LABEL[skill] ?? skill} ${roll.total}`; }
     }
     if (!opened) {
-      await ChatMessage.create({ speaker: { alias: name }, whisper: ownersOf(token), content: `<p><em>Заперто${T.lock.key ? `: нужен ключ «${escapeHtml(keyName)}»` : ""}.</em></p>` });
+      await ChatMessage.create({ speaker: { alias: name }, whisper: ownersOf(token), content: `<p><em>Заперто${T.lock.key ? ": нужен ключ" : ""}.</em></p>` });
+      if (T.lock.key) await ChatMessage.create({ speaker: { alias: "rpg-maker" }, whisper: gmIds(), content: `<p>Переход <strong>${escapeHtml(name)}</strong> заперт: нужен ключ «${escapeHtml(keyName)}».</p>` });
       return { ok: false, reason: "locked" };
     }
     state.unlocked = true;

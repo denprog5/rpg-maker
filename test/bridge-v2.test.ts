@@ -5,7 +5,7 @@ import { reapplyGame, setMechanism, setState } from "../foundry-module/rpg-maker
 // @ts-expect-error — модуль Foundry без типов
 import { buildApi, importCampaign, linkCampaign, lockWith } from "../foundry-module/rpg-maker-bridge/scripts/api.mjs";
 // @ts-expect-error — модуль Foundry без типов
-import { hasKey, travel } from "../foundry-module/rpg-maker-bridge/scripts/portals.mjs";
+import { forgetKeys, hasKey, keyNames, travel } from "../foundry-module/rpg-maker-bridge/scripts/portals.mjs";
 // @ts-expect-error — модуль Foundry без типов
 import { slotCells } from "../foundry-module/rpg-maker-bridge/scripts/slots.mjs";
 // @ts-expect-error — модуль Foundry без типов
@@ -151,21 +151,30 @@ describe("переходы: замок, режим и отказ перенос�
     hero.actor.hasPlayerOwner = true;
     friend.actor.hasPlayerOwner = true;
     w.scene.tokens.push(hero, friend);
-    const T = { portal: "tunnel", mode: "", ask: false, lock: { key: "tunnel-key", name: "Ключ на кожаном шнурке", dc: 0, skill: "" }, destination: arrive.uuid };
-    return { w, region, arrive, moved, hero, friend, T };
+    // В регионе — только id ключа; название ГМ-клиент берёт из тайной сводки кампании.
+    const T = { portal: "tunnel", mode: "", ask: false, lock: { key: "tunnel-key", dc: 0, skill: "" }, destination: arrive.uuid };
+    const keys = async () => ({ "tunnel-key": "Ключ на кожаном шнурке" });
+    return { w, region, arrive, moved, hero, friend, T, keys };
   }
 
   it("ключ кампании узнаётся по названию предмета; пустой режим — идёт вся группа", async () => {
-    const { w, region, moved, hero, friend, T } = portalWorld();
-    const locked = await travel(w.scene, region, T, { token: hero, user: w.self });
+    const { w, region, moved, hero, friend, T, keys } = portalWorld();
+    const locked = await travel(w.scene, region, T, { token: hero, user: w.self, keys });
     expect(locked).toMatchObject({ ok: false, reason: "locked" });
-    expect(w.log.messages.at(-1)!.content).toContain("Ключ на кожаном шнурке");
+    // Игроку — «заперто» без названия ключа; название — отдельным сообщением только ГМу.
+    const [toPlayer, toGM] = w.log.messages.slice(-2);
+    expect(toPlayer.content).toContain("нужен ключ");
+    expect(toPlayer.content).not.toContain("Ключ на кожаном шнурке");
+    expect(toGM.content).toContain("Ключ на кожаном шнурке");
+    expect(toGM.whisper).toEqual(["gm"]);
     friend.actor.items.push({ name: "ключ на кожаном шнурке ", system: {} });
-    expect(hasKey([hero, friend], T.lock)).toBe(true);
+    expect(hasKey([hero, friend], { key: "tunnel-key", name: "Ключ на кожаном шнурке" })).toBe(true);
+    expect(hasKey([hero, friend], T.lock)).toBe(false);
     expect(hasKey([hero], { key: "tunnel-key" })).toBe(false);
     hero.actor.items.push({ name: "Отмычка", system: { identifier: "tunnel-key" } });
     expect(hasKey([hero], { key: "tunnel-key" })).toBe(true);
-    const ok = await travel(w.scene, region, T, { token: hero, user: w.self });
+    hero.actor.items.pop();
+    const ok = await travel(w.scene, region, T, { token: hero, user: w.self, keys });
     expect(ok.ok).toBe(true);
     expect(moved).toEqual([["hero", "friend"]]);
     expect(w.gameState()!.portals.tunnel).toEqual({ unlocked: true });
@@ -184,12 +193,12 @@ describe("переходы: замок, режим и отказ перенос�
     expect(warned.join()).toContain("нет свободного места");
   });
 
-  it("замок связи: ключ кампании запирает сторону без замка и дополняет замок карты названием", () => {
+  it("замок связи: ключ кампании запирает сторону без замка; названия ключа в данных региона нет", () => {
     const key = { id: "tunnel-key", name: "Ключ на кожаном шнурке" };
-    expect(lockWith(null, key)).toEqual({ key: "tunnel-key", name: "Ключ на кожаном шнурке", dc: 0, skill: "" });
-    expect(lockWith({ key: "tunnel-key", dc: 15, skill: "slt" }, key)).toEqual({ key: "tunnel-key", name: "Ключ на кожаном шнурке", dc: 15, skill: "slt" });
+    expect(lockWith(null, key)).toEqual({ key: "tunnel-key", dc: 0, skill: "" });
+    expect(lockWith({ key: "tunnel-key", dc: 15, skill: "slt" }, key)).toEqual({ key: "tunnel-key", dc: 15, skill: "slt" });
     // На карте свой ключ — он и остаётся.
-    expect(lockWith({ key: "other", dc: 0, skill: "" }, key)).toMatchObject({ key: "other", name: "" });
+    expect(lockWith({ key: "other", dc: 0, skill: "" }, key)).toEqual({ key: "other", dc: 0, skill: "" });
     expect(lockWith({ key: "x" }, null)).toEqual({ key: "x" });
   });
 
@@ -247,9 +256,16 @@ describe("связывание кампании", () => {
     // Последней записана тайная связь «chute» в одну сторону: из погреба в деревню.
     expect(up.behaviors[0].system).toMatchObject({ destination: fromCellarArrive.uuid, link: "chute", mode: "party", scene: "s" });
     expect(toCellar.behaviors[0].system).toMatchObject({ destination: upArrive.uuid, link: "to-cellar", mode: "token", scene: "s2" });
-    // Ключ, открывающий связь, запирает обе её стороны и несёт своё название.
-    expect(toCellar.behaviors[0].system.lock).toEqual({ key: "cellar-key", name: "Ржавый ключ", dc: 0, skill: "" });
+    // Ключ, открывающий связь, запирает обе её стороны. Название ключа в регион не пишется (сцену читают игроки):
+    // его знает только ГМ-клиент из тайной сводки.
+    expect(toCellar.behaviors[0].system.lock).toEqual({ key: "cellar-key", dc: 0, skill: "" });
     expect(up.behaviors[0].system.lock).toMatchObject({ key: "cellar-key" });
+    expect(JSON.stringify([toCellar.behaviors, up.behaviors])).not.toContain("Ржавый ключ");
+    expect(await keyNames()).toEqual({ "cellar-key": "Ржавый ключ" });
+    (globalThis as any).game.user.isGM = false;
+    forgetKeys();
+    expect(await keyNames()).toEqual({});
+    (globalThis as any).game.user.isGM = true;
     // Связи одной карты (после её импорта): чужая карта ничего не трогает и не ругается.
     expect(await linkCampaign("demo", { only: "elsewhere", quiet: true })).toEqual({ linked: 0, missing: [] });
     expect((await linkCampaign("demo", { only: "cellar" })).linked).toBe(3);

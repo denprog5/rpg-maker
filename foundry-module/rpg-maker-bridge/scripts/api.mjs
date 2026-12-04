@@ -5,7 +5,7 @@ import { HAZARD_PRESETS } from "./rules.mjs";
 import { cacheOpen, fetchJson, flagOf, fullBrief, gameOf, MAPS_ROOT, mapDirs, MODULE_ID, openBrief, saveGame, secretBrief, warnGM } from "./store.mjs";
 import { applyEffect, mechanismInfo, puzzleInfo, reapplyGame, setMechanism as setMech, setState as setSt, stateInfo, withGame } from "./effects.mjs";
 import { partyLevel, pressPlate, resetPuzzle as resetP, resetTrap as resetT, useMechanism } from "./game.mjs";
-import { portalRegion, portalSystem, travel as travelVia } from "./portals.mjs";
+import { forgetKeys, portalRegion, portalSystem, travel as travelVia } from "./portals.mjs";
 import { openSlotsDialog, placeSlots } from "./slots.mjs";
 
 export const API_VERSION = 2;
@@ -246,13 +246,13 @@ export async function instantiate(templateMapId, { name, door = null } = {}) {
 }
 
 /**
- * Замок перехода с ключом кампании: ключ связи запирает обе её стороны, даже если на карте замка нет; название ключа
- * (предмет в инвентаре зовётся им, а не id) дописывается к замку карты. Вскрытие (dc, skill) — только из карты.
+ * Замок перехода с ключом кампании: ключ связи запирает обе её стороны, даже если на карте замка нет. В регион пишется
+ * только id ключа: название читает ГМ-клиент из тайной сводки (portals.keyNames), игрокам оно в данных сцены не видно.
+ * Вскрытие (dc, skill) — только из карты.
  */
 export function lockWith(current, key) {
   if (!key) return current ?? null;
-  const same = !current?.key || current.key === key.id;
-  return { key: current?.key || key.id, name: same ? key.name ?? "" : current?.name ?? "", dc: current?.dc ?? 0, skill: current?.skill ?? "" };
+  return { key: current?.key || key.id, dc: current?.dc ?? 0, skill: current?.skill ?? "" };
 }
 
 async function setDestination(region, arrive, link, mode, key = null) {
@@ -312,6 +312,7 @@ export async function linkCampaign(id, { only = null, quiet = false } = {}) {
   const campaign = await getCampaign(id);
   if (!campaign) throw new Error(`Нет сводки кампании ${id ?? ""}: загрузите её (rpgm campaign deploy)`);
   if (id) await game.settings.set(MODULE_ID, "campaign", id);
+  forgetKeys();
   let linked = 0;
   const missing = [];
   const arriveOf = (addr) => {
@@ -334,8 +335,7 @@ export async function linkCampaign(id, { only = null, quiet = false } = {}) {
       const region = scene ? portalRegion(scene, portal) : null;
       const arrive = arriveOf(to);
       if (!region || !arrive) { missing.push(`${from} → ${to}`); continue; }
-      const mapKey = keys.find((k) => k.id === portalSystem(region)?.lock?.key) ?? null;
-      if (await setDestination(region, arrive, l.id, l.mode, keyOf(l, from) ?? mapKey)) linked++;
+      if (await setDestination(region, arrive, l.id, l.mode, keyOf(l, from))) linked++;
     }
   }
   if (missing.length && !quiet) warnGM(`не связано ${missing.length}: ${missing.slice(0, 4).join("; ")} — импортируйте недостающие карты`);
