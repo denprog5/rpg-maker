@@ -173,9 +173,12 @@ describe("переходы: замок, режим и отказ перенос�
     expect(hasKey([hero], { key: "tunnel-key" })).toBe(false);
     hero.actor.items.push({ name: "Отмычка", system: { identifier: "tunnel-key" } });
     expect(hasKey([hero], { key: "tunnel-key" })).toBe(true);
-    hero.actor.items.pop();
+    // Ключ узнан по identifier: в общее сообщение идёт имя предмета, а не название ключа из кампании.
+    friend.actor.items.pop();
     const ok = await travel(w.scene, region, T, { token: hero, user: w.self, keys });
     expect(ok.ok).toBe(true);
+    expect(w.log.messages.at(-1)!.content).toContain("Отмычка");
+    expect(w.log.messages.at(-1)!.content).not.toContain("Ключ на кожаном шнурке");
     expect(moved).toEqual([["hero", "friend"]]);
     expect(w.gameState()!.portals.tunnel).toEqual({ unlocked: true });
     // «По одному» — только когда так задано.
@@ -261,6 +264,10 @@ describe("связывание кампании", () => {
     expect(toCellar.behaviors[0].system.lock).toEqual({ key: "cellar-key", dc: 0, skill: "" });
     expect(up.behaviors[0].system.lock).toMatchObject({ key: "cellar-key" });
     expect(JSON.stringify([toCellar.behaviors, up.behaviors])).not.toContain("Ржавый ключ");
+    // Название, оставшееся в регионе от прежней сборки, при связывании стирается.
+    toCellar.behaviors[0].system.lock.name = "Ржавый ключ";
+    await linkCampaign("demo");
+    expect(toCellar.behaviors[0].system.lock.name).toBe("");
     expect(await keyNames()).toEqual({ "cellar-key": "Ржавый ключ" });
     (globalThis as any).game.user.isGM = false;
     forgetKeys();

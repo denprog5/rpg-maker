@@ -258,7 +258,10 @@ export function lockWith(current, key) {
 async function setDestination(region, arrive, link, mode, key = null) {
   const b = region.behaviors.find((x) => x.type === `${MODULE_ID}.portal`);
   if (!b) return false;
-  const lock = key ? { lock: lockWith(b.system?.lock, key) } : {};
+  // Название ключа в регионе не хранится; если оно осталось от сборки, которая его писала, — стираем.
+  const current = b.system?.lock;
+  const next = key ? lockWith(current, key) : current?.name ? current : null;
+  const lock = next ? { lock: { ...next, ...(current?.name ? { name: "" } : {}) } } : {};
   await region.updateEmbeddedDocuments("RegionBehavior", [{ _id: b.id, system: { destination: arrive.uuid, link, scene: arrive.parent?.id ?? "", ...(mode ? { mode } : {}), ...lock } }]);
   return true;
 }

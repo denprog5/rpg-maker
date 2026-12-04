@@ -62,13 +62,19 @@ export const forgetKeys = () => { keyCache = { id: null, names: null }; };
  * Ключ в инвентаре у любого из идущих: предмет с identifier или именем, равным id ключа, либо с названием ключа
  * из кампании (lock.name — его подставляет ГМ-клиент из тайной сводки, в данных региона названия нет).
  */
-export function hasKey(tokens, lock) {
+export function keyItem(tokens, lock) {
   const id = norm(lock.key), name = norm(lock.name);
-  return tokens.some((t) => t.actor?.items?.some?.((it) => {
-    const n = norm(it.name);
-    return (id && (n === id || norm(it.system?.identifier) === id)) || (name && n === name);
-  }));
+  for (const t of tokens) {
+    const item = t.actor?.items?.find?.((it) => {
+      const n = norm(it.name);
+      return (id && (n === id || norm(it.system?.identifier) === id)) || (name && n === name);
+    });
+    if (item) return item;
+  }
+  return null;
 }
+
+export const hasKey = (tokens, lock) => !!keyItem(tokens, lock);
 
 /** Режим перехода: «по одному» — только если так задано; пусто — вся группа (решение владельца для v2). */
 export const partyMode = (T) => T.mode !== "token";
@@ -110,7 +116,9 @@ export async function travel(scene, region, T, { token, user = null, force = fal
     let opened = false, how = "";
     // Название ключа знает только ГМ-клиент (переход выполняет он): игроку до открытия оно не показывается.
     const keyName = (T.lock.key && (await keys().catch(() => ({})))[T.lock.key]) || T.lock.key;
-    if (T.lock.key && hasKey(party, { key: T.lock.key, name: keyName })) { opened = true; how = `ключ «${keyName}»`; }
+    // В общее сообщение идёт имя предмета, который игроки и так держат в руках, а не название ключа из кампании.
+    const item = T.lock.key ? keyItem(party, { key: T.lock.key, name: keyName }) : null;
+    if (item) { opened = true; how = `ключ «${item.name}»`; }
     else if (T.lock.dc) {
       const skill = T.lock.skill || "ath";
       const roll = token.actor?.rollSkill ? (await token.actor.rollSkill({ skill, target: T.lock.dc }, { configure: false }))?.[0] : null;
